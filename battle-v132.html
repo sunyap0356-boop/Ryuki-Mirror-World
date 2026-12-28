@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>RYUKI | Combat Lab V1.3.2</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>RYUKI | Combat Lab V1.4</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#090d14;color:#e7edf4;font:14px system-ui,sans-serif;overscroll-behavior:none}main{max-width:1400px;margin:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}header{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;gap:8px;background:#151d29}header b{letter-spacing:2px;color:#eed4ad}header small{color:#9daec1}#stage{position:relative;overflow:hidden;background:#111925}canvas{display:block;width:100%;height:auto;max-height:75dvh;object-fit:contain;touch-action:none}#controls{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none;padding:10px;gap:10px}#move,#combat{pointer-events:auto;touch-action:none}#move{display:flex;gap:8px}button{font:inherit;color:#eff4fb;border:1px solid #8da5bc80;background:#1c2b3cdd;border-radius:9px;min-height:40px;user-select:none;touch-action:none;cursor:pointer}button:active,button.held{background:#638299c0}#move button{width:55px;height:55px;font-size:22px}#combat{display:grid;grid-template-columns:repeat(3,clamp(44px,8vw,76px));gap:6px}#combat button{min-height:44px;font-size:12px}#combat button[data-act=light]{background:#8f2d37e6;border-color:#f0ac9d}#combat button[data-act=final]{background:#79522bde;border-color:#e6c08b}#bottom{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:9px 12px;background:#151d28}#bottom button,#bottom a{padding:7px 12px;font-size:12px;min-height:35px}a{color:#d6e2ef}#msg{color:#e6c69e;min-height:20px;flex:1;min-width:160px}#error{color:#ff8d8d;white-space:pre-wrap;padding:0 12px}#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#111a24e8;color:#e6d2b7;font-weight:700;pointer-events:none}#load[hidden]{display:none}@media(orientation:portrait) and (max-width:600px){#controls{position:relative;background:#131c27}#combat button{min-height:40px}canvas{max-height:none}}@media(orientation:landscape) and (max-height:500px){canvas{max-height:calc(100dvh - 90px)}#controls{padding:6px}#move button{width:46px;height:46px}#combat button{min-height:36px}header{padding:5px 10px}#bottom{padding:4px 9px}}
 header{flex-wrap:wrap}#visorTools{display:flex;align-items:center;gap:5px;margin-left:auto}#visorTop,#lidTop,#demoTop{min-height:35px;padding:5px 10px;font-size:12px;font-weight:700;background:#832a36;border-color:#edb9a5;color:#fff}#lidTop{background:#4d3c27;border-color:#e8c48e}#visorTools button[hidden],#controls[hidden],#visorLid[hidden]{display:none!important}header>div:first-child{min-width:0}header b{font-size:13px}header small{display:block;font-size:11px}@media(max-width:450px){#visorTop,#lidTop{font-size:11px;padding:5px 8px}}
-#controls{position:relative;inset:auto;pointer-events:auto;background:#101a27;align-items:center;touch-action:none;padding:8px 10px;z-index:2}#move{gap:8px}#move button{width:clamp(58px,10vw,92px);height:60px;font-size:22px;background:#263a50}#combat{grid-template-columns:repeat(3,minmax(56px,1fr));flex:1;max-width:440px}#combat button{min-height:44px}#inputStatus{font:12px system-ui;color:#b7d3e6;background:#142331;padding:5px 10px;min-height:23px;line-height:1.4}#controls button{touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}canvas{max-height:62dvh}@media(orientation:landscape) and (max-height:500px){canvas{max-height:calc(100dvh - 160px)}#move button{height:46px}#combat button{min-height:30px}#controls{padding:4px 8px}}@media(max-width:360px){#controls{gap:5px;padding:5px}#move{gap:4px}#move button{width:48px}#combat{grid-template-columns:repeat(3,minmax(42px,1fr));gap:3px}}</style></head><body><main><header><div><b>RYUKI / COMBAT LAB</b> <small>V1.3.2 · TOUCH FIX</small></div><div id="visorTools"><button id="visorTop">龙召机 · 放大查看</button><button id="lidTop" hidden>查看顶部卡口</button><button id="demoTop" hidden>慢速插卡</button></div></header><div id="stage"><canvas id="cv" width="1000" height="560"></canvas><div id="load">载入龙骑动作素材……</div><div id="controls"><div id="move"><button data-dir="-1" aria-label="向左">◀</button><button data-dir="1" aria-label="向右">▶</button></div><div id="combat"><button data-act="light">普攻</button><button data-act="sword">龙军刀</button><button data-act="guard">防御</button><button data-act="dodge">闪避</button><button data-act="advent">召唤</button><button data-act="final">最终降临</button></div></div></div><div id="inputStatus">输入：就绪</div><div id="bottom"><span id="msg">靠近怪兽，连续点击普攻。</span><button id="practice">训练：关</button><button id="sound">音效：开</button><button id="reset">重开</button><button id="visor">龙召机检视</button><button id="visorLid" hidden>查看顶部卡口</button><button id="full">全屏</button><a href="./index.html">返回开放世界</a></div><div id="error"></div></main>
+#controls{position:relative;inset:auto;pointer-events:auto;background:#101a27;align-items:center;touch-action:none;padding:8px 10px;z-index:2}#move{gap:8px}#move button{width:clamp(58px,10vw,92px);height:60px;font-size:22px;background:#263a50}#combat{grid-template-columns:repeat(3,minmax(56px,1fr));flex:1;max-width:440px}#combat button{min-height:44px}#inputStatus{font:12px system-ui;color:#b7d3e6;background:#142331;padding:5px 10px;min-height:23px;line-height:1.4}#controls button{touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}canvas{max-height:62dvh}@media(orientation:landscape) and (max-height:500px){canvas{max-height:calc(100dvh - 160px)}#move button{height:46px}#combat button{min-height:30px}#controls{padding:4px 8px}}@media(max-width:360px){#controls{gap:5px;padding:5px}#move{gap:4px}#move button{width:48px}#combat{grid-template-columns:repeat(3,minmax(42px,1fr));gap:3px}}#equipbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#1a2734;padding:6px 10px}#equipStatus{font-size:12px;color:#e8d3ad;flex:1;min-width:96px}#equipbar button{padding:4px 8px;font-size:11px;min-height:32px}#combat button.equipped{background:#365e51;border-color:#97d4b9}#combat{grid-template-columns:repeat(4,minmax(48px,1fr))}@media(max-width:420px){#combat{grid-template-columns:repeat(3,minmax(42px,1fr))}#combat button{font-size:11px}#move button{width:48px}#equipbar{gap:4px}}@media(orientation:landscape) and (max-height:500px){#equipbar{padding:3px 8px}#equipbar button{min-height:26px}canvas{max-height:calc(100dvh - 180px)}}</style></head><body><main><header><div><b>RYUKI / COMBAT LAB</b> <small>V1.4 · WEAPON VENT</small></div><div id="visorTools"><button id="visorTop">龙召机 · 放大查看</button><button id="lidTop" hidden>查看顶部卡口</button><button id="demoTop" hidden>慢速插卡</button></div></header><div id="stage"><canvas id="cv" width="1000" height="560"></canvas><div id="load">载入龙骑动作素材……</div><div id="controls"><div id="move"><button data-dir="-1" aria-label="向左">◀</button><button data-dir="1" aria-label="向右">▶</button></div><div id="combat"><button data-act="light">普攻</button><button data-act="sword" id="swordCard">龙军刀卡</button><button data-act="shield" id="shieldCard">龙盾卡</button><button data-act="guard">防御</button><button data-act="dodge">闪避</button><button data-act="advent">召唤</button><button data-act="final">最终降临</button></div></div></div><div id="equipbar"><span id="equipStatus">装备：空手</span><button data-act="dropSword">解除刀</button><button data-act="dropShield">解除盾</button><button data-act="cancelCard">取消刷卡</button></div><div id="inputStatus">输入：就绪</div><div id="bottom"><span id="msg">靠近怪兽，连续点击普攻。</span><button id="practice">训练：关</button><button id="sound">音效：开</button><button id="reset">重开</button><button id="visor">龙召机检视</button><button id="visorLid" hidden>查看顶部卡口</button><button id="full">全屏</button><a href="./index.html">返回开放世界</a></div><div id="error"></div></main>
 <script>
 (()=>{
 "use strict";
@@ -20,11 +20,17 @@ const spec=[
  {id:"cross",name:"重拳",wind:.14,active:.08,recovery:.21,dmg:17,reach:120,step:38,push:38,stop:.065},
  {id:"kick",name:"回旋踢",wind:.20,active:.09,recovery:.31,dmg:26,reach:158,step:42,push:75,stop:.085}
 ];
-const sword={id:"sword",name:"SWORD VENT",card:"SWORD VENT",cardTime:1.75,wind:1.96,active:.12,recovery:.35,dmg:32,reach:196,step:38,push:92,stop:.085};
+const sword={id:"equipSword",name:"SWORD VENT",card:"SWORD VENT",cardTime:1.75,wind:1.75,active:.01,recovery:.14,equip:"sword",cost:0};
+const shield={id:"equipShield",name:"GUARD VENT",card:"GUARD VENT",cardTime:1.75,wind:1.75,active:.01,recovery:.14,equip:"shield",cost:0};
+const bladeCombo=[
+ {id:"slash",name:"龙军刀 · 横斩",wind:.12,active:.09,recovery:.18,dmg:22,reach:175,step:30,push:35,stop:.07},
+ {id:"slash",name:"龙军刀 · 逆斩",wind:.14,active:.10,recovery:.19,dmg:25,reach:185,step:32,push:48,stop:.075},
+ {id:"slash",name:"龙军刀 · 重斩",wind:.22,active:.12,recovery:.28,dmg:36,reach:205,step:43,push:91,stop:.095}
+];
 const advent={id:"advent",name:"ADVENT",card:"ADVENT",cardTime:1.75,wind:2.07,active:.16,recovery:.50,dmg:38,reach:360,step:0,push:90,stop:.095,cost:25};
 const final={id:"final",name:"FINAL VENT",card:"FINAL VENT",cardTime:1.75,wind:4.03,active:.12,recovery:.72,dmg:75,reach:85,step:0,push:145,stop:.16,cost:60};
 const enemyMove={id:"claw",name:"爪击",wind:.47,active:.10,recovery:.50,dmg:13,reach:122,step:12,push:46,stop:.065};
-function reset(){p={x:300,hp:100,face:1,vx:0,act:null,stun:0,inv:0,hurt:0};e={x:620,hp:180,face:-1,vx:0,act:null,stun:0,inv:0,hurt:0,next:.8};ap=practice?100:60;combo=0;chainAt=-100;queued=null;freeze=shake=flash=0;particles=[];labels=[];waves=[];clock=visual=0;end="";guardHeld=false;direction.clear();keys={};say("初始60 AP，可直接测试最终降临；长按方向移动。")}
+function reset(){p={x:300,hp:100,face:1,vx:0,act:null,stun:0,inv:0,hurt:0,gear:{sword:false,shield:false}};e={x:620,hp:180,face:-1,vx:0,act:null,stun:0,inv:0,hurt:0,next:.8};ap=practice?100:60;combo=0;chainAt=-100;queued=null;freeze=shake=flash=0;particles=[];labels=[];waves=[];clock=visual=0;end="";guardHeld=false;direction.clear();keys={};say("初始60 AP，可直接测试最终降临；长按方向移动。")}
 function say(t){$("msg").textContent=t}
 reset();
 function unlock(){if(!sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(A&&!audio)audio=new A();if(audio?.state==="suspended")audio.resume().catch(()=>{})}catch(_){}}
@@ -35,15 +41,23 @@ function begin(o,s){o.act={s,t:0,hit:false,origin:o.x};o.vx=0}
 function canAct(){return !end&&p.stun<=0&&(!p.act||p.act.t>=duration(p.act.s))}
 function cardProtected(){return !!p.act?.s.card && p.act.t <= p.act.s.wind+p.act.s.active;}
 function freeMove(){return !p.act || (p.act.s.card && p.act.t<p.act.s.cardTime) || p.act.t>=p.act.s.wind+p.act.s.active;}
-function request(k){unlock();if(end||inspectVisor)return;if(k==="guard"){guardHeld=true;return}if(k==="dodge"){if(p.stun<=0&&(!p.act||p.act.t>=p.act.s.wind+p.act.s.active)){p.act={s:{id:"dodge",wind:0,active:.30,recovery:.15},t:0,hit:true,origin:p.x};p.inv=.34;p.vx=p.face*-330;queued=null;tone(330,.08,.035,"triangle",90)}return}
+function request(k){unlock();if(end||inspectVisor)return;
+ if(k==="cancelCard"){
+  if(p.act?.s.card&&p.act.t<p.act.s.cardTime){let old=p.act.s;ap=practice?100:Math.min(100,ap+(old.cost||0));p.act=null;p.inv=0;queued=null;say("已取消刷卡，可重新选择卡牌");tone(250,.08,.035,"triangle",160)}
+  else say("当前没有可取消的刷卡");return
+ }
+ if(k==="dropSword"||k==="dropShield"){
+  let item=k==="dropSword"?"sword":"shield";if(p.act?.s.card&&p.act.s.equip===item&&p.act.t<p.act.s.cardTime){request("cancelCard")}
+  if(p.gear[item]){p.gear[item]=false;burst(p.x,FLOOR-105,0,"#b8d5ed",10);say(item==="sword"?"已解除龙军刀，可重新刷卡":"已解除龙盾，可重新刷卡")}else say("该装备未召唤");return
+ }if(k==="guard"){guardHeld=true;return}if(k==="dodge"){if(p.stun<=0&&(!p.act||p.act.t>=p.act.s.wind+p.act.s.active)){p.act={s:{id:"dodge",wind:0,active:.30,recovery:.15},t:0,hit:true,origin:p.x};p.inv=.34;p.vx=p.face*-330;queued=null;tone(330,.08,.035,"triangle",90)}return}
 if(!canAct()){if(cardProtected())return;if(p.stun>0||p.act?.s.id!=="dodge"){queued={k,until:clock+.8}}return}
-if(k==="light"){let i=clock-chainAt<.75?combo%3:0;begin(p,spec[i]);combo=i+1;chainAt=clock}
-else{let s=k==="sword"?sword:k==="advent"?advent:final;if(ap<(s.cost||0)){say(s.name+" 需要 "+s.cost+" AP");return}ap-=s.cost||0;if(practice)ap=100;combo=0;guardHeld=false;begin(p,s);p.face=sgn(e.x-p.x);p.inv=Math.max(p.inv,s.wind+s.active+.12);say("抽取 "+s.name+" 卡牌 · 保护中");tone(420,.10,.035,"triangle",630);}
+if(k==="light"){let i=clock-chainAt<.75?combo%3:0;begin(p,p.gear.sword?bladeCombo[i]:spec[i]);combo=i+1;chainAt=clock}
+else{let s=k==="sword"?sword:k==="shield"?shield:k==="advent"?advent:k==="final"?final:null;if(!s)return;if(ap<(s.cost||0)){say(s.name+" 需要 "+s.cost+" AP");return}ap-=s.cost||0;if(practice)ap=100;combo=0;guardHeld=false;begin(p,s);p.face=sgn(e.x-p.x);p.inv=Math.max(p.inv,s.wind+s.active+.12);say("抽取 "+s.name+" 卡牌 · 保护中");tone(420,.10,.035,"triangle",630);}
 }
 function burst(x,y,face,color,n=18){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,v=70+Math.random()*240;particles.push({x,y,vx:Math.cos(a)*v+face*100,vy:Math.sin(a)*v-45,life:.16+Math.random()*.33,max:.49,color,size:1+Math.random()*3})}}
 function damage(a,b,s,isPlayer){
  if(b.inv>0||(!isPlayer&&b===p&&cardProtected()))return false;
- let blocked=!isPlayer&&guardHeld&&!p.act&&p.stun<=0&&p.face===sgn(a.x-b.x),d=blocked?Math.ceil(s.dmg*.18):s.dmg;
+ let blocked=!isPlayer&&guardHeld&&!p.act&&p.stun<=0&&p.face===sgn(a.x-b.x),d=blocked?Math.ceil(s.dmg*(p.gear.shield?.05:.18)):s.dmg;
  b.hp=Math.max(0,b.hp-d);b.hurt=blocked?.10:.25;b.stun=blocked?.10:Math.min(.35,s.stop*3.4);b.vx=sgn(b.x-a.x)*(blocked?60:s.push*8);if(!blocked)b.act=null;
  if(isPlayer){ap=Math.min(100,ap+Math.round(d*.7));chainAt=clock}
  freeze=Math.max(freeze,blocked?.035:s.stop);shake=Math.max(shake,blocked?2:s.dmg>25?10:5);flash=blocked?.04:.075;
@@ -54,7 +68,7 @@ function damage(a,b,s,isPlayer){
  return true;
 }
 function advanceAct(o,b,dt,isPlayer){let a=o.act;if(!a)return;let s=a.s,old=a.t;a.t+=dt;
- if(isPlayer&&s.card){if(old<.30&&a.t>=.30){say("右手举卡，对准顶部插口");tone(340,.10,.035,"triangle",450)}if(old<1.13&&a.t>=1.13){say("卡牌插入顶部卡口");tone(620,.09,.055,"triangle",360)}if(old<1.32&&a.t>=1.32){say("按入卡牌，准备读卡");tone(220,.10,.06,"square",390)}if(old<s.cardTime&&a.t>=s.cardTime){say(s.card+"！");tone(520,.18,.08,"triangle",880);tone(190,.25,.07,"sine",340);flash=.07;if(s.id==="advent")waves.push({x:o.x,y:FLOOR,t:0,max:1.2,color:"#e8ba75",dir:o.face});if(s.id==="final"){a.launchX=o.x;a.flightDir=sgn(b.x-o.x);o.face=a.flightDir;a.landX=clamp(o.x+a.flightDir*Math.min(510,Math.max(0,Math.abs(b.x-o.x)-55)),60,940);o.inv=2.45;b.act=null;b.stun=Math.max(b.stun,2.28);say("FINAL VENT · 无双龙降临") }}}
+ if(isPlayer&&s.card){if(old<.30&&a.t>=.30){say("右手举卡，对准顶部插口");tone(340,.10,.035,"triangle",450)}if(old<1.13&&a.t>=1.13){say("卡牌插入顶部卡口");tone(620,.09,.055,"triangle",360)}if(old<1.32&&a.t>=1.32){say("按入卡牌，准备读卡");tone(220,.10,.06,"square",390)}if(old<s.cardTime&&a.t>=s.cardTime){say(s.card+"！");tone(520,.18,.08,"triangle",880);tone(190,.25,.07,"sine",340);flash=.07;if(s.equip){o.gear[s.equip]=true;a.hit=true;burst(o.x,FLOOR-105,0,"#d7edff",22);say(s.equip==="sword"?"SWORD VENT · 龙军刀已装备":"GUARD VENT · 龙盾已装备");tone(360,.18,.055,"triangle",700)}if(s.id==="advent")waves.push({x:o.x,y:FLOOR,t:0,max:1.2,color:"#e8ba75",dir:o.face});if(s.id==="final"){a.launchX=o.x;a.flightDir=sgn(b.x-o.x);o.face=a.flightDir;a.landX=clamp(o.x+a.flightDir*Math.min(510,Math.max(0,Math.abs(b.x-o.x)-55)),60,940);o.inv=2.45;b.act=null;b.stun=Math.max(b.stun,2.28);say("FINAL VENT · 无双龙降临") }}}
  if(s.id==="dodge"){if(a.t>=duration(s))o.act=null;return}
  if(isPlayer&&s.id==="final"&&a.launchX!==undefined){
   let u=a.t-s.cardTime;
@@ -65,7 +79,7 @@ function advanceAct(o,b,dt,isPlayer){let a=o.act;if(!a)return;let s=a.s,old=a.t;
  let moveStart=(s.cardTime||0)+(s.wind-(s.cardTime||0))*.35;if(s.step&&a.t<=s.wind+s.active&&a.t>=moveStart){let d=s.step/Math.max(.01,s.wind+s.active-moveStart);o.x+=o.face*d*dt}
  if(!a.hit&&a.t>=s.wind&&old<s.wind+s.active){let dx=b.x-o.x;if(Math.abs(dx)<s.reach&&dx*o.face>=-12){a.hit=damage(o,b,s,isPlayer);if(a.hit&&isPlayer&&s.id==="kick")combo=3}}
  if(!a.hit&&a.t>=s.wind+s.active){a.hit=true;if(isPlayer){say("未命中");tone(230,.06,.025,"triangle",80)}}
- if(a.t>=duration(s)){o.act=null;if(isPlayer&&queued&&queued.until>=clock){let k=queued.k;queued=null;request(k)}}
+ if(a.t>=duration(s)){o.act=null;if(isPlayer&&s.card)o.inv=0;if(isPlayer&&queued&&queued.until>=clock){let k=queued.k;queued=null;request(k)}}
 }
 function update(dt){
  if(inspectVisor){visual+=dt;inspectOpen=mix(inspectOpen,inspectTarget,1-Math.exp(-dt*12));if(inspectDemo>=0){inspectDemo+=dt*.42;if(inspectDemo>=1.86)inspectDemo=-1}return}
@@ -101,7 +115,7 @@ function slideAmount(t){return 0}
 function slotRise(open){return 30*clamp(open,0,1)}
 function cardFeed(t){return clamp((t-.72)/.41,0,1)}
 function scanAmount(t){return t>=1.68&&t<=1.87?Math.sin(Math.PI*clamp((t-1.68)/.19,0,1)):0}
-function cardArt(name,scale=1){g.save();g.scale(scale,scale);poly([[-43,-29],[43,-29],[43,29],[-43,29]],"#caba88","#f8e8c5");poly([[-40,-26],[40,-26],[40,26],[-40,26]],"#251a23","#9f3b38");poly([[-34,-20],[9,-20],[9,20],[-34,20]],"#932c35");poly([[-29,-14],[-14,-21],[3,-10],[-1,6],[-17,16],[-26,4]],"#c4ad73","#f3deb0");line([-26,-5],[-8,-5],2,"#822a32");txt(name==="FINAL VENT"?"FINAL":name==="SWORD VENT"?"SWORD":"ADVENT",24,0,7,"#f4e4bd","center");g.restore()}
+function cardArt(name,scale=1){g.save();g.scale(scale,scale);poly([[-43,-29],[43,-29],[43,29],[-43,29]],"#caba88","#f8e8c5");poly([[-40,-26],[40,-26],[40,26],[-40,26]],"#251a23","#9f3b38");poly([[-34,-20],[9,-20],[9,20],[-34,20]],"#932c35");poly([[-29,-14],[-14,-21],[3,-10],[-1,6],[-17,16],[-26,4]],"#c4ad73","#f3deb0");line([-26,-5],[-8,-5],2,"#822a32");txt(name==="FINAL VENT"?"FINAL":name==="SWORD VENT"?"SWORD":name==="GUARD VENT"?"GUARD":"ADVENT",24,0,7,"#f4e4bd","center");g.restore()}
 function dragvisor(x,y,angle=0,scale=1,open=0,scan=0,seated=null){
  g.save();g.translate(x,y);g.rotate(angle);g.scale(scale,scale);
  // Front-on silver/red shield-shaped shell; local portrait coordinates rotate into the forearm axis.
@@ -156,12 +170,48 @@ function drawVisorInspector(){
  txt("银色龙头外壳 / 红色面板 / 黄色龙眼 / 黑色手背支架",500,481,14,"#a4b9cc","center");g.restore()
 }
 
+// Weapon attachments follow the sprite frame. Right-hand points are independent from the left visor.
+const rightHand={
+ idle:[[14,77],[15,77],[14,77],[14,76],[14,77],[15,77]],
+ run:[[44,75],[43,70],[38,63],[42,64],[44,69],[42,73]],
+ attack:[[33,37],[43,40],[52,36],[37,45],[40,42],[36,45]],
+ sword:[[63,45]],guard:[[51,37]],jump:[[19,49]]
+};
+function weaponArt(){
+ const steel=visorMetal(0,-6,0,6,[[0,"#566473"],[.24,"#d8e0e7"],[.5,"#ffffff"],[.67,"#a0acb7"],[1,"#3d4a57"]]);
+ poly([[-10,-3],[7,-3],[7,3],[-10,3]],"#172029","#6d7782");
+ for(let k=-9;k<5;k+=3)line([k,-3],[k,3],1,"#b12e39");
+ poly([[5,-5],[13,-8],[19,-4],[19,4],[12,8],[5,5]],"#b82c39","#e1c397");
+ poly([[14,-4],[27,-7],[51,-6],[78,-11],[98,-17],[90,-4],[71,3],[43,6],[15,4]],steel,"#384552");
+ poly([[17,-3],[47,-3],[76,-8],[91,-14],[69,-3],[43,1],[17,2]],"#8d2030","#a87b47");
+ line([25,-5],[76,-9],1.2,"#f4f3ee");
+}
+function shieldArt(){
+ const silver=visorMetal(-23,-27,23,27,[[0,"#45515d"],[.23,"#b9c5ce"],[.46,"#f6f9fa"],[.66,"#9eaab5"],[1,"#596674"]]);
+ const red=visorMetal(-20,-20,20,20,[[0,"#75131f"],[.5,"#d93943"],[1,"#75131f"]]);
+ poly([[-24,-19],[-10,-30],[0,-23],[10,-30],[24,-19],[21,10],[10,23],[0,30],[-10,23],[-21,10]],silver,"#33414e");
+ poly([[-17,-18],[0,-24],[17,-18],[16,7],[0,24],[-16,7]],red,"#dfb56c");
+ poly([[-17,-15],[-23,-30],[-7,-20],[0,-14],[7,-20],[23,-30],[17,-15],[9,-4],[0,3],[-9,-4]],silver,"#465666");
+ poly([[-9,-4],[0,-12],[9,-4],[7,8],[0,19],[-7,8]],red,"#e1c184");
+ line([-15,8],[0,23],1.1,"#e9c78b");line([15,8],[0,23],1.1,"#e9c78b");
+ ell(0,-7,3.5,3.5,"#f5cf67");
+}
+function drawGear(mode,phase,cycle,sz,a){
+ if(a?.s.id==="final"&&a.t>=a.s.cardTime)return;
+ let left=visorAnchors[mode]||visorAnchors.idle,right=rightHand[mode]||rightHand.idle,idx=cycle?Math.floor(Math.max(0,phase)*(mode==="run"?12:6))%left.length:Math.floor(clamp(phase,0,.9999)*left.length);
+ let l=left[idx],rh=right[Math.min(idx,right.length-1)];
+ if(p.gear.sword){let angle=mode==="run"?.45:mode==="guard"?-.45:1.04;
+  if(a?.s.id==="slash"){let u=clamp(a.t/duration(a.s),0,1);angle=combo===2?1.1-u*2.8:-1.65+u*2.9}
+  g.save();g.translate(rh[0]-sz[0],rh[1]-sz[1]);g.rotate(angle);g.scale(.69,.69);weaponArt();g.restore()
+ }
+ if(p.gear.shield){g.save();g.translate(l[2]-sz[0],l[3]-sz[1]-5);g.rotate(guardHeld?-.14:.12);g.scale(.58,.58);shieldArt();g.restore()}
+}
 function rider(){let a=p.act,s=a?.s,progress=a?clamp(a.t/duration(s),0,1):0,mode="idle",phase=clock,cycle=true,dx=0,dy=0,rot=0,sx=1,sy=1;
  if(p.moving){mode="run";dy=-Math.abs(Math.sin(clock*16))*3}
  if(guardHeld&&!p.act&&!p.stun){mode="guard";phase=0;cycle=false;sx=.98;sy=.97}
  if(a){let impact=clamp((a.t-s.wind)/Math.max(.001,s.active),0,1),wind=clamp(a.t/Math.max(.001,s.wind),0,1);if(s.card){progress=clamp((a.t-s.cardTime)/(duration(s)-s.cardTime),0,1)}
  if(["jab","cross","kick"].includes(s.id)){mode="attack";cycle=false;phase=a.t<s.wind?wind*.27:a.t<s.wind+s.active?.27+impact*.46:.73+clamp((a.t-s.wind-s.active)/s.recovery,0,1)*.269;dx=-6*Math.sin(wind*Math.PI)+Math.sin(progress*Math.PI)*14;rot=s.id==="kick"?-.12*Math.sin(progress*Math.PI):.07*Math.sin(progress*Math.PI)}
- if(s.id==="sword"){mode="sword";cycle=false;phase=0;rot=-.27+Math.sin(progress*Math.PI)*.50;dx=Math.sin(progress*Math.PI)*12}
+ if(s.id==="slash"){mode="attack";cycle=false;phase=progress;rot=(combo===2?-1:1)*Math.sin(progress*Math.PI)*.12;dx=Math.sin(progress*Math.PI)*9}
  if(s.id==="advent"){mode="guard";cycle=false;phase=0;dy=-Math.sin(progress*Math.PI)*5}
  if(s.id==="dodge"){mode="jump";cycle=false;phase=0;dy=-Math.sin(progress*Math.PI)*20;rot=-Math.sin(progress*Math.PI)*.55}
  if(s.id==="final"&&a.t>=s.cardTime){let u=a.t-s.cardTime;
@@ -175,12 +225,12 @@ function rider(){let a=p.act,s=a?.s,progress=a?clamp(a.t/duration(s),0,1):0,mode
  let im=sprite(mode,phase,cycle),sz=sizes[mode]||sizes.idle,scale=1.68;
  ell(p.x,FLOOR+3,38,10,"#05070ca0");
  g.save();g.translate(p.x+p.face*dx,FLOOR+dy);g.scale(p.face*sx*scale,sy*scale);g.rotate(rot);
- if(im){g.drawImage(im,-sz[0],-sz[1],im.naturalWidth,im.naturalHeight);let ct=a?.s.card?a.t:0;drawAttachedVisor(mode,phase,cycle,sz,ct?slideAmount(ct):0,scanAmount(ct))}
+ if(im){g.drawImage(im,-sz[0],-sz[1],im.naturalWidth,im.naturalHeight);let ct=a?.s.card?a.t:0;drawAttachedVisor(mode,phase,cycle,sz,ct?slideAmount(ct):0,scanAmount(ct));drawGear(mode,phase,cycle,sz,a)}
  else{line([-8,-60],[-12,-3],10,"#851e2d");line([8,-60],[13,-3],10,"#851e2d");poly([[-18,-108],[18,-108],[12,-57],[-12,-57]],"#b0323e","#d0d7dd");ell(0,-126,13,17,"#aeb9c2");for(let i=0;i<5;i++)line([-10,-133+i*3],[10,-133+i*3],1.5,"#27303b")}
  g.restore();
- if(a&&s.id==="sword"&&a.t>=s.wind*.8&&a.t<=s.wind+s.active+.10){g.save();g.translate(p.x,FLOOR-115);g.scale(p.face,1);g.globalAlpha=.8;g.shadowBlur=18;g.shadowColor="#aee7ff";g.strokeStyle="#d8f2ff";g.lineWidth=7;g.beginPath();g.arc(22,0,120,-1.4,1.1);g.stroke();g.restore()}
+ if(a&&s.id==="slash"&&a.t>=s.wind*.8&&a.t<=s.wind+s.active+.10){g.save();g.translate(p.x,FLOOR-115);g.scale(p.face,1);g.globalAlpha=.8;g.shadowBlur=18;g.shadowColor="#aee7ff";g.strokeStyle="#d8f2ff";g.lineWidth=7;g.beginPath();g.arc(22,0,120,-1.4,1.1);g.stroke();g.restore()}
  
- if(guardHeld&&!p.act&&!p.stun){g.strokeStyle="#9cdaee88";g.lineWidth=3;g.beginPath();g.ellipse(p.x+p.face*16,FLOOR-102,29,65,0,0,Math.PI*2);g.stroke()}
+ if(guardHeld&&!p.act&&!p.stun){g.strokeStyle=p.gear.shield?"#e5c57f99":"#9cdaee88";g.lineWidth=3;g.beginPath();g.ellipse(p.x+p.face*16,FLOOR-102,29,65,0,0,Math.PI*2);g.stroke()}
 }
 function monster(){let y=FLOOR-50,a=e.act,wind=a&&a.t<a.s.wind?clamp(a.t/a.s.wind,0,1):0,sw=e.moving?Math.sin(clock*14):Math.sin(clock*3)*.13,lean=a?Math.sin(clamp(a.t/duration(a.s),0,1)*Math.PI)*22:0;
  ell(e.x,FLOOR+4,58,12,"#05080c99");g.save();g.translate(e.x,y);g.scale(e.face,1);g.rotate(e.hurt>0?-.16:wind*.10);let color=e.hurt>0?"#c6c4cd":"#566779";
@@ -285,13 +335,13 @@ document.querySelectorAll("[data-act]").forEach(b=>{
  b.addEventListener("touchstart",fire,{passive:false});b.onpointerdown=ev=>{if(ev.pointerType!=="touch")fire(ev)};
  b.onclick=ev=>{if(Date.now()-last>450)fire(ev)}
 });
-function displayInput(){
+function displayInput(){let gear=(p.gear.sword?"龙军刀":"")+(p.gear.sword&&p.gear.shield?" + ":"")+(p.gear.shield?"龙盾":"");$("equipStatus").textContent="装备："+(gear||"空手");$("swordCard").classList.toggle("equipped",p.gear.sword);$("shieldCard").classList.toggle("equipped",p.gear.shield);
  let d=direction.has(-1)?"左":direction.has(1)?"右":"无";
  let s=p.act?(p.act.s.card&&p.act.t<p.act.s.cardTime?"刷卡 "+p.act.t.toFixed(1)+"秒":p.act.s.name||p.act.s.id):p.stun>0?"受击":"可移动";
  let msg="输入 "+inputCount+" · "+lastInput+" ｜方向 "+d+" ｜"+s+" ｜HP "+p.hp+" / AP "+ap;
  if(msg!==inputDisplay){$("inputStatus").textContent=msg;inputDisplay=msg}
 }
-const keyboard={z:"light",x:"sword",c:"guard",v:"dodge",b:"advent",n:"final"};
+const keyboard={z:"light",x:"sword",g:"shield",c:"guard",v:"dodge",b:"advent",n:"final",Escape:"cancelCard",escape:"cancelCard"};
 window.addEventListener("keydown",ev=>{keys[ev.key]=true;if(ev.key.startsWith("Arrow"))ev.preventDefault();if(!ev.repeat&&keyboard[ev.key.toLowerCase()])request(keyboard[ev.key.toLowerCase()])});window.addEventListener("keyup",ev=>{keys[ev.key]=false;if(ev.key.toLowerCase()==="c")guardHeld=false});
 window.addEventListener("blur",()=>{direction.clear();keys={};guardHeld=false});
 $("visor").onclick=()=>{inspectVisor=!inspectVisor;inspectTarget=0;inspectOpen=0;inspectDemo=-1;direction.clear();keys={};guardHeld=false;$("visorLid").hidden=!inspectVisor;$("lidTop").hidden=!inspectVisor;$("demoTop").hidden=!inspectVisor;$("controls").hidden=inspectVisor;$("visorLid").textContent=$("lidTop").textContent="查看顶部卡口";$("visor").textContent=inspectVisor?"返回战斗":"龙召机检视";$("visorTop").textContent=inspectVisor?"返回战斗":"龙召机 · 放大查看";say(inspectVisor?"战斗暂停，可放大查看龙召机。":"继续战斗")};
