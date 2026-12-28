@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>RYUKI | Combat Lab V1.3</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>RYUKI | Combat Lab V1.3.1</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#090d14;color:#e7edf4;font:14px system-ui,sans-serif;overscroll-behavior:none}main{max-width:1400px;margin:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}header{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;gap:8px;background:#151d29}header b{letter-spacing:2px;color:#eed4ad}header small{color:#9daec1}#stage{position:relative;overflow:hidden;background:#111925}canvas{display:block;width:100%;height:auto;max-height:75dvh;object-fit:contain;touch-action:none}#controls{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none;padding:10px;gap:10px}#move,#combat{pointer-events:auto;touch-action:none}#move{display:flex;gap:8px}button{font:inherit;color:#eff4fb;border:1px solid #8da5bc80;background:#1c2b3cdd;border-radius:9px;min-height:40px;user-select:none;touch-action:none;cursor:pointer}button:active,button.held{background:#638299c0}#move button{width:55px;height:55px;font-size:22px}#combat{display:grid;grid-template-columns:repeat(3,clamp(44px,8vw,76px));gap:6px}#combat button{min-height:44px;font-size:12px}#combat button[data-act=light]{background:#8f2d37e6;border-color:#f0ac9d}#combat button[data-act=final]{background:#79522bde;border-color:#e6c08b}#bottom{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:9px 12px;background:#151d28}#bottom button,#bottom a{padding:7px 12px;font-size:12px;min-height:35px}a{color:#d6e2ef}#msg{color:#e6c69e;min-height:20px;flex:1;min-width:160px}#error{color:#ff8d8d;white-space:pre-wrap;padding:0 12px}#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#111a24e8;color:#e6d2b7;font-weight:700;pointer-events:none}#load[hidden]{display:none}@media(orientation:portrait) and (max-width:600px){#controls{position:relative;background:#131c27}#combat button{min-height:40px}canvas{max-height:none}}@media(orientation:landscape) and (max-height:500px){canvas{max-height:calc(100dvh - 90px)}#controls{padding:6px}#move button{width:46px;height:46px}#combat button{min-height:36px}header{padding:5px 10px}#bottom{padding:4px 9px}}
 header{flex-wrap:wrap}#visorTools{display:flex;align-items:center;gap:5px;margin-left:auto}#visorTop,#lidTop,#demoTop{min-height:35px;padding:5px 10px;font-size:12px;font-weight:700;background:#832a36;border-color:#edb9a5;color:#fff}#lidTop{background:#4d3c27;border-color:#e8c48e}#visorTools button[hidden],#controls[hidden],#visorLid[hidden]{display:none!important}header>div:first-child{min-width:0}header b{font-size:13px}header small{display:block;font-size:11px}@media(max-width:450px){#visorTop,#lidTop{font-size:11px;padding:5px 8px}}
-</style></head><body><main><header><div><b>RYUKI / COMBAT LAB</b> <small>V1.3 · FINAL VENT</small></div><div id="visorTools"><button id="visorTop">龙召机 · 放大查看</button><button id="lidTop" hidden>查看顶部卡口</button><button id="demoTop" hidden>慢速插卡</button></div></header><div id="stage"><canvas id="cv" width="1000" height="560"></canvas><div id="load">载入龙骑动作素材……</div><div id="controls"><div id="move"><button data-dir="-1" aria-label="向左">◀</button><button data-dir="1" aria-label="向右">▶</button></div><div id="combat"><button data-act="light">普攻</button><button data-act="sword">龙军刀</button><button data-act="guard">防御</button><button data-act="dodge">闪避</button><button data-act="advent">召唤</button><button data-act="final">最终降临</button></div></div></div><div id="bottom"><span id="msg">靠近怪兽，连续点击普攻。</span><button id="practice">训练：关</button><button id="sound">音效：开</button><button id="reset">重开</button><button id="visor">龙召机检视</button><button id="visorLid" hidden>查看顶部卡口</button><button id="full">全屏</button><a href="./index.html">返回开放世界</a></div><div id="error"></div></main>
+</style></head><body><main><header><div><b>RYUKI / COMBAT LAB</b> <small>V1.3.1 · COMBAT FIX</small></div><div id="visorTools"><button id="visorTop">龙召机 · 放大查看</button><button id="lidTop" hidden>查看顶部卡口</button><button id="demoTop" hidden>慢速插卡</button></div></header><div id="stage"><canvas id="cv" width="1000" height="560"></canvas><div id="load">载入龙骑动作素材……</div><div id="controls"><div id="move"><button data-dir="-1" aria-label="向左">◀</button><button data-dir="1" aria-label="向右">▶</button></div><div id="combat"><button data-act="light">普攻</button><button data-act="sword">龙军刀</button><button data-act="guard">防御</button><button data-act="dodge">闪避</button><button data-act="advent">召唤</button><button data-act="final">最终降临</button></div></div></div><div id="bottom"><span id="msg">靠近怪兽，连续点击普攻。</span><button id="practice">训练：关</button><button id="sound">音效：开</button><button id="reset">重开</button><button id="visor">龙召机检视</button><button id="visorLid" hidden>查看顶部卡口</button><button id="full">全屏</button><a href="./index.html">返回开放世界</a></div><div id="error"></div></main>
 <script>
 (()=>{
 "use strict";
@@ -24,7 +24,7 @@ const sword={id:"sword",name:"SWORD VENT",card:"SWORD VENT",cardTime:1.75,wind:1
 const advent={id:"advent",name:"ADVENT",card:"ADVENT",cardTime:1.75,wind:2.07,active:.16,recovery:.50,dmg:38,reach:360,step:0,push:90,stop:.095,cost:25};
 const final={id:"final",name:"FINAL VENT",card:"FINAL VENT",cardTime:1.75,wind:4.03,active:.12,recovery:.72,dmg:75,reach:85,step:0,push:145,stop:.16,cost:60};
 const enemyMove={id:"claw",name:"爪击",wind:.47,active:.10,recovery:.50,dmg:13,reach:122,step:12,push:46,stop:.065};
-function reset(){p={x:300,hp:100,face:1,vx:0,act:null,stun:0,inv:0,hurt:0};e={x:620,hp:180,face:-1,vx:0,act:null,stun:0,inv:0,hurt:0,next:.8};ap=0;combo=0;chainAt=-100;queued=null;freeze=shake=flash=0;particles=[];labels=[];waves=[];clock=visual=0;end="";guardHeld=false;direction.clear();say("靠近怪兽，连续点击普攻，防御预警攻击。")}
+function reset(){p={x:300,hp:100,face:1,vx:0,act:null,stun:0,inv:0,hurt:0};e={x:620,hp:180,face:-1,vx:0,act:null,stun:0,inv:0,hurt:0,next:.8};ap=practice?100:60;combo=0;chainAt=-100;queued=null;freeze=shake=flash=0;particles=[];labels=[];waves=[];clock=visual=0;end="";guardHeld=false;direction.clear();keys={};say("初始60 AP，可直接测试最终降临；长按方向移动。")}
 function say(t){$("msg").textContent=t}
 reset();
 function unlock(){if(!sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(A&&!audio)audio=new A();if(audio?.state==="suspended")audio.resume().catch(()=>{})}catch(_){}}
@@ -33,14 +33,16 @@ function impactAudio(heavy,blocked){tone(blocked?750:heavy?105:170,.12,heavy?.14
 function duration(a){return a.wind+a.active+a.recovery}
 function begin(o,s){o.act={s,t:0,hit:false,origin:o.x};o.vx=0}
 function canAct(){return !end&&p.stun<=0&&(!p.act||p.act.t>=duration(p.act.s))}
+function cardProtected(){return !!p.act?.s.card && p.act.t <= p.act.s.wind+p.act.s.active;}
+function freeMove(){return !p.act || (p.act.s.card && p.act.t<p.act.s.cardTime) || p.act.t>=p.act.s.wind+p.act.s.active;}
 function request(k){unlock();if(end||inspectVisor)return;if(k==="guard"){guardHeld=true;return}if(k==="dodge"){if(p.stun<=0&&(!p.act||p.act.t>=p.act.s.wind+p.act.s.active)){p.act={s:{id:"dodge",wind:0,active:.30,recovery:.15},t:0,hit:true,origin:p.x};p.inv=.34;p.vx=p.face*-330;queued=null;tone(330,.08,.035,"triangle",90)}return}
-if(!canAct()){if(p.act&&p.act.s.id!=="dodge"&&p.act.t>=p.act.s.wind*.5)queued={k,until:clock+.55};return}
+if(!canAct()){if(cardProtected())return;if(p.stun>0||p.act?.s.id!=="dodge"){queued={k,until:clock+.8}}return}
 if(k==="light"){let i=clock-chainAt<.75?combo%3:0;begin(p,spec[i]);combo=i+1;chainAt=clock}
-else{let s=k==="sword"?sword:k==="advent"?advent:final;if(ap<(s.cost||0)){say(s.name+" 需要 "+s.cost+" AP");return}ap-=s.cost||0;if(practice)ap=100;combo=0;begin(p,s);say("抽取 "+s.name+" 卡牌");tone(420,.10,.035,"triangle",630);}
+else{let s=k==="sword"?sword:k==="advent"?advent:final;if(ap<(s.cost||0)){say(s.name+" 需要 "+s.cost+" AP");return}ap-=s.cost||0;if(practice)ap=100;combo=0;guardHeld=false;begin(p,s);p.face=sgn(e.x-p.x);p.inv=Math.max(p.inv,s.wind+s.active+.12);say("抽取 "+s.name+" 卡牌 · 保护中");tone(420,.10,.035,"triangle",630);}
 }
 function burst(x,y,face,color,n=18){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,v=70+Math.random()*240;particles.push({x,y,vx:Math.cos(a)*v+face*100,vy:Math.sin(a)*v-45,life:.16+Math.random()*.33,max:.49,color,size:1+Math.random()*3})}}
 function damage(a,b,s,isPlayer){
- if(b.inv>0)return false;
+ if(b.inv>0||(!isPlayer&&b===p&&cardProtected()))return false;
  let blocked=!isPlayer&&guardHeld&&!p.act&&p.stun<=0&&p.face===sgn(a.x-b.x),d=blocked?Math.ceil(s.dmg*.18):s.dmg;
  b.hp=Math.max(0,b.hp-d);b.hurt=blocked?.10:.25;b.stun=blocked?.10:Math.min(.35,s.stop*3.4);b.vx=sgn(b.x-a.x)*(blocked?60:s.push*8);if(!blocked)b.act=null;
  if(isPlayer){ap=Math.min(100,ap+Math.round(d*.7));chainAt=clock}
@@ -58,7 +60,7 @@ function advanceAct(o,b,dt,isPlayer){let a=o.act;if(!a)return;let s=a.s,old=a.t;
   let u=a.t-s.cardTime;
   if(old<s.cardTime+.72&&u>=.72){say("龙骑腾空");tone(100,.35,.08,"sine",280)}
   if(old<s.cardTime+1.45&&u>=1.45){say("DRAGON RIDER KICK");tone(85,.65,.10,"sawtooth",45)}
-  let f=clamp((u-1.45)/.83,0,1);o.x=mix(a.launchX,a.landX,f*f*(3-2*f));o.face=a.flightDir;
+  if(a.t<=s.wind+s.active){let f=clamp((u-1.45)/.83,0,1);o.x=mix(a.launchX,a.landX,f*f*(3-2*f));o.face=a.flightDir;}
  }
  let moveStart=(s.cardTime||0)+(s.wind-(s.cardTime||0))*.35;if(s.step&&a.t<=s.wind+s.active&&a.t>=moveStart){let d=s.step/Math.max(.01,s.wind+s.active-moveStart);o.x+=o.face*d*dt}
  if(!a.hit&&a.t>=s.wind&&old<s.wind+s.active){let dx=b.x-o.x;if(Math.abs(dx)<s.reach&&dx*o.face>=-12){a.hit=damage(o,b,s,isPlayer);if(a.hit&&isPlayer&&s.id==="kick")combo=3}}
@@ -71,10 +73,11 @@ function update(dt){
  if(freeze>0){freeze=Math.max(0,freeze-dt);return}
  if(end)return;clock+=dt;
  for(let o of [p,e]){o.stun=Math.max(0,o.stun-dt);o.hurt=Math.max(0,o.hurt-dt);o.inv=Math.max(0,o.inv-dt);o.x+=o.vx*dt;o.vx*=Math.exp(-dt*(o.act?.s.id==="dodge"?6:13))}
- let d=Number(direction.has(1)||keys.ArrowRight)-Number(direction.has(-1)||keys.ArrowLeft);
+ let d=Number(!!(direction.has(1)||keys.ArrowRight))-Number(!!(direction.has(-1)||keys.ArrowLeft));
  p.moving=false;e.moving=false;
- if(!p.act&&!p.stun){if(d&&!guardHeld){p.face=d;p.x+=d*205*dt;p.moving=true}else p.face=sgn(e.x-p.x)}
+ if(freeMove()&&p.stun<=0){if(d&&!guardHeld){p.face=d;p.x+=d*(cardProtected()?150:205)*dt;p.moving=true}else if(!p.act||p.act.t<p.act.s.cardTime){p.face=sgn(e.x-p.x)}}
  if(!e.act&&!e.stun){e.face=sgn(p.x-e.x);let dist=Math.abs(p.x-e.x);if(!practice){if(dist>105){e.x+=e.face*122*dt;e.moving=true}else if(clock>=e.next){begin(e,enemyMove);e.next=clock+1.55}}}
+ if(!p.act&&p.stun<=0&&queued){let q=queued;queued=null;if(q.until>=clock)request(q.k)}
  if(p.act&&!p.stun)advanceAct(p,e,dt,true);if(e.act&&!e.stun&&!end)advanceAct(e,p,dt,false);
  let sep=e.x-p.x;if(Math.abs(sep)<49){let mid=(e.x+p.x)/2,dir=sgn(sep);p.x=mid-dir*24.5;e.x=mid+dir*24.5}
  p.x=clamp(p.x,60,940);e.x=clamp(e.x,60,940);if(clock-chainAt>.95&&!p.act)combo=0;
@@ -168,7 +171,7 @@ function rider(){let a=p.act,s=a?.s,progress=a?clamp(a.t/duration(s),0,1):0,mode
   else{mode="guard";phase=0;cycle=false;sy=.9+.1*clamp((u-2.28)/.5,0,1);rot=.14*(1-clamp((u-2.28)/.5,0,1))}
  }
  }
- if(a?.s.card&&a.t<a.s.cardTime){mode="guard";phase=0;cycle=false;dx=0;dy=0;rot=0}if(p.hurt>0){rot=-.18*Math.sin(p.hurt/.25*Math.PI);dx=-7;mode="guard";cycle=false;phase=0}
+ if(a?.s.card&&a.t<a.s.cardTime){mode=p.moving?"run":"guard";phase=p.moving?clock:0;cycle=p.moving;dx=0;dy=0;rot=0}if(p.hurt>0){rot=-.18*Math.sin(p.hurt/.25*Math.PI);dx=-7;mode="guard";cycle=false;phase=0}
  let im=sprite(mode,phase,cycle),sz=sizes[mode]||sizes.idle,scale=1.68;
  ell(p.x,FLOOR+3,38,10,"#05070ca0");
  g.save();g.translate(p.x+p.face*dx,FLOOR+dy);g.scale(p.face*sx*scale,sy*scale);g.rotate(rot);
@@ -257,12 +260,12 @@ function render(){if(inspectVisor){drawVisorInspector();if(inspectDemo>=0)cardSc
  for(let l of labels){g.globalAlpha=1-l.t/.75;txt(l.text,l.x,l.y,22,l.color,"center")}g.globalAlpha=1;g.restore();
  txt("RYUKI / 龙骑",26,31,18,"#f5ddbd");txt("MIRROR BEAST / 训练怪兽",974,31,16,"#e8dfe7","right");bar(26,41,350,p.hp,100,"#d55556");bar(624,41,350,e.hp,180,"#b17b97");txt(Math.ceil(p.hp)+" HP",26,77,13,"#d9e4ee");txt(Math.ceil(e.hp)+" HP",974,77,13,"#d9e4ee","right");
  g.fillStyle="#233244";g.fillRect(26,88,230,7);g.fillStyle="#edb76b";g.fillRect(26,88,230*ap/100,7);txt("AP "+ap+" / 100",26,112,12,"#edc48e");
- visorHUD();if(p.act?.s.id==="final"&&p.act.t>=p.act.s.cardTime&&p.act.t<p.act.s.wind){let u=p.act.t-p.act.s.cardTime;txt(u<.72?"FINAL VENT":u<1.45?"DRAGREDER":"DRAGON RIDER KICK",500,151,28,"#ffdb9c","center")}if(combo>1)txt(combo+" HIT CHAIN",975,116,25,"#f2cc8b","right");
+ visorHUD();if(cardProtected()){txt(p.act.t<p.act.s.cardTime?"刷卡保护 · 可移动":"技能保护",500,130,14,"#b6f4db","center")}if(p.act?.s.id==="final"&&p.act.t>=p.act.s.cardTime&&p.act.t<p.act.s.wind){let u=p.act.t-p.act.s.cardTime;txt(u<.72?"FINAL VENT":u<1.45?"DRAGREDER":"DRAGON RIDER KICK",500,151,28,"#ffdb9c","center")}if(combo>1)txt(combo+" HIT CHAIN",975,116,25,"#f2cc8b","right");
  cardScene();if(flash>0){g.fillStyle="rgba(255,231,201,"+Math.min(.12,flash)+")";g.fillRect(0,0,W,H)}
  if(end&&!waves.some(w=>w.kind==="blast"&&w.t<.8)){g.fillStyle="#080d17aa";g.fillRect(0,0,W,H);txt(end,500,245,54,"#f4d8ac","center");txt("点击重开继续",500,287,18,"#edf2f8","center")}
 }
 function frame(t){let dt=Math.min(.10,(t-(prev||t))/1000);prev=t;acc=Math.min(acc+dt,.12);while(acc>=1/120){update(1/120);acc-=1/120}render();requestAnimationFrame(frame)}
-function hold(b,on,off){b.onpointerdown=ev=>{ev.preventDefault();if(inspectVisor)return;unlock();b.setPointerCapture(ev.pointerId);b.classList.add("held");on()};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{b.classList.remove("held");off()}}
+function hold(b,on,off){let ids=new Set();b.onpointerdown=ev=>{ev.preventDefault();if(inspectVisor)return;unlock();ids.add(ev.pointerId);try{b.setPointerCapture(ev.pointerId)}catch(err){}b.classList.add("held");on()};const release=ev=>{if(ev&&ev.pointerId!==undefined)ids.delete(ev.pointerId);else ids.clear();if(!ids.size){b.classList.remove("held");off()}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;window.addEventListener("blur",()=>release());document.addEventListener?.("visibilitychange",()=>{if(document.hidden)release()});}
 document.querySelectorAll("[data-dir]").forEach(b=>hold(b,()=>direction.add(+b.dataset.dir),()=>direction.delete(+b.dataset.dir)));
 document.querySelectorAll("[data-act]").forEach(b=>{if(b.dataset.act==="guard")hold(b,()=>request("guard"),()=>guardHeld=false);else b.onpointerdown=ev=>{ev.preventDefault();request(b.dataset.act)}});
 const keyboard={z:"light",x:"sword",c:"guard",v:"dodge",b:"advent",n:"final"};
