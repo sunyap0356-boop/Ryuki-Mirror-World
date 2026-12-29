@@ -185,52 +185,148 @@ const slots = [
     const button = document.createElement('button')
     button.textContent = title
     button.disabled = true
-    button.onclick = fn
+    button.onclick = ()=>{part.selectedIndex=slots.indexOf(slot);edit();fn()}
     slot[id] = button
     row.append(button)
   }
   $('slots').append(row)
   return slot
 })
+const part = $('part'), nodes = $('node')
+const active = ()=>slots[part.selectedIndex]
+const current = s=>s.part || s.original
+const initial = new WeakMap()
+let candidates = []
+slots.forEach(s=>part.add(new Option(s.label)))
+
 function sync(){
   $('load').disabled = busy
   for(const s of slots){
-    s.look.disabled = busy || !(s.part||s.original)
-    s.swap.disabled = busy || !s.anchor
+    s.look.disabled = busy || !current(s)
+    s.swap.disabled = busy || !model
     s.reset.disabled = busy || !s.part
   }
+  $('bind').disabled = busy || !nodes.value || !!active().part
+  $('clear').disabled = busy || !active().original || !!active().part
+  $('zero').disabled = busy || !current(active())
 }
-function replace(s,part){
-  release(s.part)
-  s.part = part
-  if(s.original) s.original.visible = !part
-  if(part) s.anchor.add(part)
-  refresh()
+function edit(){
+  const s = active(), obj = current(s)
+  nodes.value = String(candidates.indexOf(s.original))
+  $('pose').replaceChildren()
   sync()
-  if(part||s.original) s.look.onclick()
+  if(!obj) return
+  if(!initial.has(obj)) initial.set(obj,{
+    position:obj.position.clone(),rotation:obj.rotation.clone(),scale:obj.scale.clone(),factor:1
+  })
+  const base = initial.get(obj)
+  function field(label,value,min,max,step,apply){
+    const row = document.createElement('label')
+    const range = document.createElement('input'), number = document.createElement('input')
+    range.type = 'range'
+    number.type = 'number'
+    number.inputMode = 'decimal'
+    Object.assign(range,{min,max,step})
+    number.step = 'any'
+    range.value = number.value = +value.toFixed(5)
+    function change(input){
+      let v = input.valueAsNumber
+      if(!Number.isFinite(v)) return
+      if(label==='尺寸') v = Math.max(.0001,v)
+      apply(v)
+      renderer.shadowMap.needsUpdate = true
+      range.value = v
+      if(input===range || +number.value!==v) number.value = v
+    }
+    range.oninput = ()=>change(range)
+    number.onchange = ()=>change(number)
+    row.append(label,range,number)
+    $('pose').append(row)
+  }
+  field('尺寸',base.factor,.01,4,.01,v=>{
+    base.factor = v
+    obj.scale.copy(base.scale).multiplyScalar(v)
+  })
+  const span = radius / Math.max(.00001,obj.parent.getWorldScale(new T.Vector3()).length()/Math.sqrt(3))
+  for(const a of 'xyz'){
+    field('移 '+a,obj.position[a]-base.position[a],-span,span,span/500,v=>obj.position[a]=base.position[a]+v)
+  }
+  for(const a of 'xyz'){
+    field('转 '+a,T.MathUtils.radToDeg(obj.rotation[a]-base.rotation[a]),-180,180,1,
+      v=>obj.rotation[a]=base.rotation[a]+T.MathUtils.degToRad(v))
+  }
+}
+function restore(obj){
+  const base = initial.get(obj)
+  if(!base) return
+  for(const key of ['position','rotation','scale']) obj[key].copy(base[key])
+  base.factor = 1
+  renderer.shadowMap.needsUpdate = true
+}
+$('zero').onclick = ()=>{restore(current(active()));edit()}
+part.onchange = edit
+nodes.onchange = ()=>{
+  sync()
+  const node = candidates[nodes.value]
+  if(node?.visible) focus(node)
+}
+function contains(parent,child){
+  for(let n=child;n;n=n.parent) if(n===parent) return true
+  return false
+}
+function assign(obj){
+  const s = active()
+  if(obj && slots.some(other=>other!==s && other.original &&
+      (contains(other.original,obj)||contains(obj,other.original))))
+    return status('节点与其他部件重叠，请先解绑')
+  if(s.original) restore(s.original)
+  s.original = obj
+  edit()
+  status(s.label+(obj?'已绑定':'已解绑'))
+}
+$('bind').onclick = ()=>assign(candidates[nodes.value])
+$('clear').onclick = ()=>assign(null)
+function replace(s,partRoot){
+  release(s.part)
+  s.part = partRoot
+  if(s.original) s.original.visible = !partRoot
+  if(partRoot){
+    if(s.anchor) s.anchor.add(partRoot)
+    else if(s.original){
+      s.original.parent.add(partRoot)
+      partRoot.position.copy(s.original.position)
+      partRoot.quaternion.copy(s.original.quaternion)
+      partRoot.scale.copy(s.original.scale)
+    } else model.add(partRoot)
+  }
+  part.selectedIndex = slots.indexOf(s)
+  refresh()
+  edit()
+  if(current(s)) s.look.onclick()
   else focus(model)
-  status(s.label+(part?'已替换':'已还原'))
+  status(s.label+(partRoot?'已替换':'已还原'))
 }
 function install(root){
   release(model)
   model = root
   scene.add(model)
+  candidates = []
+  nodes.replaceChildren(new Option('选择 Tripo 节点…',''))
+  root.traverseVisible(o=>{
+    if(o===root || o.isBone || !(o.isMesh || o.getObjectByProperty('isMesh',true))) return
+    const i = candidates.push(o)-1
+    nodes.add(new Option((i+1)+' · '+(o.name||'未命名')+(o.isMesh?' · 网格':' · 组'),i))
+  })
   for(const s of slots){
     s.part = null
     s.original = model.getObjectByName(s.name)
     s.anchor = model.getObjectByName(s.name+'_Socket')
-    if(!s.anchor && s.original){
-      // A sibling preserves the named object's transform even while hidden.
-      const anchor = new T.Group()
-      anchor.applyMatrix4(s.original.matrix)
-      s.original.parent.add(anchor)
-      s.anchor = anchor
-    }
   }
   $('empty').hidden = true
   fit()
   refresh()
-  status('加载完成 · 可替换部件 '+slots.filter(s=>s.anchor).length+'/4')
+  edit()
+  status('加载完成 · '+candidates.length+' 个节点可选')
 }
 const manager = new T.LoadingManager()
 manager.setURLModifier(url=>{

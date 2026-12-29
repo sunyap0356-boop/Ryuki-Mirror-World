@@ -31,6 +31,11 @@ input{accent-color:#ff7457;width:50%}
 p,small{color:#acb7c7;line-height:1.6;overflow-wrap:anywhere}
 @media(max-width:700px),(orientation:portrait){main{grid-template-columns:100%;grid-template-rows:54% 46%}aside{padding:12px 16px}}
 @media(max-height:450px) and (orientation:landscape){main{grid-template-columns:1fr 230px}}
+select{margin:4px 0;font-size:16px}
+#pose label{display:grid;grid-template-columns:55px 1fr 82px}
+#pose input{width:100%;min-width:0;height:36px}
+input[type=number]{font:16px system-ui;color:white;background:#101318;border:1px solid #404959;border-radius:6px}
+aside{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 </style>
 <main>
 <section id="view">
@@ -39,22 +44,26 @@ p,small{color:#acb7c7;line-height:1.6;overflow-wrap:anywhere}
 <footer>拖动旋转 · 双指缩放和平移 · 双击聚焦</footer>
 </section>
 <aside>
-<button id="load">＋ 导入角色 GLB</button>
+<button id="load">＋ 从文件导入角色 GLB</button>
 <p id="status" role="status">正在初始化 WebGL 2…</p>
 <div class="row"><button id="all">全身</button><button id="back">背面</button><button id="spin">自动旋转</button></div>
 <h2>部件 / 独立替换</h2>
 <div id="slots"></div>
-<small>需要同名节点或挂点。导入的刚性部件使用挂点局部坐标。</small>
+<small>无须改名。选择部件和模型节点，确认预览后绑定。也可直接导入单独的 GLB。
+</small>
+<select id="part" aria-label="编辑部件"></select>
+<select id="node" aria-label="模型节点"><option>请先导入角色</option></select>
+<div class="row"><button id="bind" disabled>绑定所选节点</button><button id="clear" disabled>解绑</button></div>
+<div id="pose"></div>
+<button id="zero" disabled>重置变换</button>
+<small>位置以挂点局部单位表示，旋转使用度。刷新后清空。</small>
 <h2>表面 / PBR</h2>
 <select id="materials" aria-label="材质"></select>
 <div id="surface"></div>
 <h2>灯光 / 工作室</h2>
 <div id="lights"></div>
-<input id="file" hidden type="file" accept=".glb">
+<input id="file" hidden type="file" >
 </aside>
 </main>
-<script type="importmap">
-{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
-</script>
-<script type="module" src="./viewer.js"></script>
+<script src="./studio.js"></script>
 </html>

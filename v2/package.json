@@ -1,1 +1,1 @@
-{"private":true,"dependencies":{"three":"0.170.0"}}
+{"private":true,"dependencies":{"three":"0.170.0"},"devDependencies":{"esbuild":"0.25.12"},"scripts":{"build":"esbuild viewer.js --bundle --minify --target=safari15 --outfile=studio.js --legal-comments=inline"}}
