@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>镜世界 · 角色检视 V2.0</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101318;color:#e6e9ee;font:14px system-ui}
+main{height:100vh;height:100dvh;display:grid;grid-template-columns:1fr 310px}
+section{position:relative;min-width:0;min-height:0;background:radial-gradient(ellipse at 50% 44%,#394353,#14191f 75%)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+header,footer,#empty{position:absolute;left:5%;right:5%;pointer-events:none}
+header{top:5%;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+b{color:#ff7457;letter-spacing:2px}
+output{font:13px monospace}
+footer{bottom:5%;color:#bfc7d2}
+#empty{top:42%;text-align:center;color:#c2cbd7}
+h1{font-size:24px;color:white}
+aside{padding:18px;overflow:auto;background:#181d24}
+h2{font-size:13px;color:#adb9ca;margin:22px 0 10px}
+button,select{background:#282f39;color:white;border:1px solid #404959;border-radius:7px;padding:9px;font:inherit;min-height:44px}
+button{cursor:pointer}button:disabled{opacity:.45}
+button:enabled:hover{border-color:#ff7457}
+#load{background:#ed583f;font-weight:bold}
+#load,select{width:100%}
+.row,label{display:flex;align-items:center;gap:6px;margin:6px 0}
+.row button:first-child{flex:1;text-align:left}
+label{justify-content:space-between;min-height:34px}
+input{accent-color:#ff7457;width:50%}
+p,small{color:#acb7c7;line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:700px),(orientation:portrait){main{grid-template-columns:100%;grid-template-rows:54% 46%}aside{padding:12px 16px}}
+@media(max-height:450px) and (orientation:landscape){main{grid-template-columns:1fr 230px}}
+</style>
+<main>
+<section id="view">
+<header><b>MIRROR / 02</b><output id="stats">— FPS · 0 三角面</output></header>
+<div id="empty"><h1>角色检视</h1>导入本地 GLB 开始观察</div>
+<footer>拖动旋转 · 双指缩放和平移 · 双击聚焦</footer>
+</section>
+<aside>
+<button id="load">＋ 导入角色 GLB</button>
+<p id="status" role="status">正在初始化 WebGL 2…</p>
+<div class="row"><button id="all">全身</button><button id="back">背面</button><button id="spin">自动旋转</button></div>
+<h2>部件 / 独立替换</h2>
+<div id="slots"></div>
+<small>需要同名节点或挂点。导入的刚性部件使用挂点局部坐标。</small>
+<h2>表面 / PBR</h2>
+<select id="materials" aria-label="材质"></select>
+<div id="surface"></div>
+<h2>灯光 / 工作室</h2>
+<div id="lights"></div>
+<input id="file" hidden type="file" accept=".glb">
+</aside>
+</main>
+<script type="importmap">
+{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
+</script>
+<script type="module" src="./viewer.js"></script>
+</html>
