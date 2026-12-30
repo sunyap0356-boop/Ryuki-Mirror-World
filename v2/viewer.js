@@ -387,13 +387,31 @@ function preserveImages(writer){
 }
 const sources = new WeakMap()
 const surfaces = new WeakMap()
+// Some static Tripo GLBs list optional extensions without using them.
+// Only ignore the two known empty declarations. Inspect the full glTF tree
+// so an actual payload (or required extension) never silently disappears.
+function unsupportedExtensions(json){
+  const supported = new Set(['KHR_texture_transform','KHR_materials_unlit'])
+  const optional = new Set(['KHR_materials_volume','FB_ngon_encoding'])
+  if(json.extensionsRequired?.some(name=>!supported.has(name))) return true
+  if(json.extensionsUsed?.some(name=>!supported.has(name) && !optional.has(name))) return true
+  const pending=[json]
+  while(pending.length){
+    const obj=pending.pop()
+    if(obj.extensions && Object.keys(obj.extensions).some(name=>!supported.has(name))) return true
+    for(const value of Object.values(obj)){
+      if(value && typeof value==='object') pending.push(value)
+    }
+  }
+  return false
+}
 function remember(root, file, gltf){
   const mats = new Set()
   root.traverse(node=>list(node).forEach(m=>mats.add(m)))
   surfaces.set(root,[...mats])
   const json = gltf.parser.json
   sources.set(root,{file,unsupported:!!(json.skins?.length || json.animations?.length ||
-    json.extensionsUsed?.some(x=>!['KHR_texture_transform','KHR_materials_unlit'].includes(x)))})
+    unsupportedExtensions(json))})
 }
 function poseOf(o){
   return o && {p:o.position.toArray(),r:o.rotation.toArray(),s:o.scale.toArray(),factor:initial.get(o)?.factor??1}
