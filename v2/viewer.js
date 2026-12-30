@@ -1,3 +1,4 @@
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -148,6 +149,10 @@ function refresh(){
     $('surface').replaceChildren()
     const m = items[materials.selectedIndex]
     if(!m) return
+    if(m.normalMap) {
+      const sign=Math.sign(m.normalScale.y)||1
+      slider('surface','法线强度',m.normalScale.x,2,v=>m.normalScale.set(v,v*sign))
+    }
     slider('surface','金属度',m.metalness,1,v=>m.metalness=v)
     slider('surface','粗糙度',m.roughness,1,v=>m.roughness=v)
   }
@@ -286,7 +291,13 @@ function assign(obj){
 }
 $('bind').onclick = ()=>assign(candidates[nodes.value])
 $('clear').onclick = ()=>assign(null)
-function replace(s,partRoot){
+function replace(s,asset){
+  // Mount transform belongs to the carrier. Keep the asset hierarchy intact.
+  const partRoot = asset ? new T.Group() : null
+  if(asset){
+    partRoot.name = s.name
+    partRoot.add(asset)
+  }
   release(s.part)
   s.part = partRoot
   if(s.original) s.original.visible = !partRoot
@@ -307,6 +318,8 @@ function replace(s,partRoot){
   status(s.label+(partRoot?'已替换':'已还原'))
 }
 function install(root){
+  $('download').hidden=true
+  if(download) URL.revokeObjectURL(download)
   release(model)
   model = root
   scene.add(model)
@@ -334,36 +347,184 @@ manager.setURLModifier(url=>{
   throw Error('请使用内嵌纹理与缓冲区的 GLB')
 })
 const loader = new GLTFLoader(manager)
-function choose(slot){
-  const input = $('file')
-  input.value = ''
-  input.onchange = async()=>{
-    const file = input.files[0]
-    if(!file || busy) return
-    busy = true
-    sync()
-    let root
-    try {
-      status('读取 '+file.name)
-      const data = await file.arrayBuffer()
-      if(new DataView(data).getUint32(0,true)!==0x46546c67) throw Error('文件不是 GLB')
-      status('解析模型和纹理…')
-      root = (await loader.parseAsync(data,'')).scene
-      root.traverse(o=>{
-        if(slot && o.isSkinnedMesh) throw Error('替换件仅支持刚性网格')
-        if(o.isMesh) o.castShadow = o.receiveShadow = true
+// Keep original binary assets for editable local saves. The downloadable GLB
+// is a separate snapshot containing just the visible assembly.
+// Three r170 normally re-encodes images through canvas. Use source slices
+// for unchanged embedded textures, retaining JPEG quality and PNG channels.
+const embedded = new WeakMap()
+function indexImages(gltf,file,data){
+  const {json,associations}=gltf.parser
+  const header=new DataView(data)
+  const chunk=20+header.getUint32(12,true)
+  if(chunk+8>data.byteLength || header.getUint32(chunk+4,true)!==0x004e4942) return
+  for(const [texture,ref] of associations){
+    if(!texture.isTexture || !texture.image) continue
+    const image=json.images?.[json.textures?.[ref.textures]?.source]
+    const view=json.bufferViews?.[image?.bufferView]
+    if(!view || view.buffer!==0 || !['image/jpeg','image/png'].includes(image.mimeType)) continue
+    const start=chunk+8+(view.byteOffset||0)
+    embedded.set(texture.image,file.slice(start,start+view.byteLength,image.mimeType))
+  }
+}
+function preserveImages(writer){
+  const indices=new Map()
+  const fallback=writer.processImage.bind(writer)
+  writer.processImage=(image,format,flipY,type)=>{
+    const blob=embedded.get(image)
+    if(!blob || flipY) return fallback(image,format,flipY,type)
+    if(indices.has(image)) return indices.get(image)
+    const def={mimeType:blob.type}
+    const images=writer.json.images ||= []
+    const index=images.push(def)-1
+    indices.set(image,index)
+    writer.pending.push(writer.processBufferViewImage(blob).then(id=>{
+      writer.json.bufferViews[id].byteLength=blob.size
+      def.bufferView=id
+    }))
+    return index
+  }
+  return {name:'PreserveEmbeddedImages'}
+}
+const sources = new WeakMap()
+const surfaces = new WeakMap()
+function remember(root, file, gltf){
+  const mats = new Set()
+  root.traverse(node=>list(node).forEach(m=>mats.add(m)))
+  surfaces.set(root,[...mats])
+  const json = gltf.parser.json
+  sources.set(root,{file,unsupported:!!(json.skins?.length || json.animations?.length ||
+    json.extensionsUsed?.some(x=>!['KHR_texture_transform','KHR_materials_unlit'].includes(x)))})
+}
+function poseOf(o){
+  return o && {p:o.position.toArray(),r:o.rotation.toArray(),s:o.scale.toArray(),factor:initial.get(o)?.factor??1}
+}
+function setPose(o,t){
+  if(!o || !t) return
+  if(!initial.has(o)) initial.set(o,{position:o.position.clone(),rotation:o.rotation.clone(),scale:o.scale.clone()})
+  initial.get(o).factor=t.factor
+  o.position.fromArray(t.p)
+  o.rotation.fromArray(t.r)
+  o.scale.fromArray(t.s)
+}
+function snapshot(){
+  const assets = [model,...slots.map(s=>s.part?.children[0])]
+  return {
+    files:assets.map(o=>o && sources.get(o).file),
+    mats:assets.map(o=>o && surfaces.get(o).map(m=>[m.metalness,m.roughness,m.normalScale?.toArray()])),
+    bindings:slots.map(s=>({index:candidates.indexOf(s.original),original:poseOf(s.original),part:poseOf(s.part)})),
+    selection:part.selectedIndex
+  }
+}
+async function storage(value){
+  const db = await new Promise((resolve,reject)=>{
+    const request = indexedDB.open('mirror-assembly',1)
+    request.onupgradeneeded=()=>request.result.createObjectStore('projects')
+    request.onsuccess=()=>resolve(request.result)
+    request.onerror=()=>reject(request.error)
+  })
+  try {
+    return await new Promise((resolve,reject)=>{
+      const tx = db.transaction('projects',value?'readwrite':'readonly')
+      const store = tx.objectStore('projects')
+      const req = value ? store.put(value,'local-v1') : store.get('local-v1')
+      tx.oncomplete=()=>resolve(req.result)
+      tx.onabort=()=>reject(tx.error)
+    })
+  } finally { db.close() }
+}
+async function parse(file,isPart){
+  const data=await file.arrayBuffer()
+  if(data.byteLength<20 || new DataView(data).getUint32(0,true)!==0x46546c67) throw Error('文件不是 GLB')
+  const gltf=await loader.parseAsync(data,'')
+  const root=gltf.scene
+  try {
+    root.traverse(o=>{
+      if(isPart && o.isSkinnedMesh) throw Error('替换件仅支持刚性网格')
+      if(o.isMesh) o.castShadow=o.receiveShadow=true
+    })
+    const size=bounds(root).radius
+    if(!(size>0 && Number.isFinite(size))) throw Error('未找到有效网格')
+    indexImages(gltf,file,data)
+    remember(root,file,gltf)
+    return root
+  } catch(e){ release(root); throw e }
+}
+async function run(label,fn){
+  if(busy) return
+  busy=true
+  $('panel').inert=true
+  status(label)
+  try { await fn() }
+  catch(e){ status('操作失败 · '+e.message) }
+  finally { busy=false; $('panel').inert=false; sync() }
+}
+$('save').onclick=()=>run('正在保存…',async()=>{
+  if(!model) throw Error('请先导入 GLB')
+  const data=snapshot()
+  // Store bytes, not a transient reference to a file provider.
+  data.files=await Promise.all(data.files.map(f=>f?.arrayBuffer()))
+  await storage(data)
+  status('已保存至本机浏览器 · 同站点可恢复')
+})
+$('resume').onclick=()=>run('正在读取本机装配…',async()=>{
+  const data=await storage()
+  if(!data) throw Error('此站点尚无本机存档')
+  const roots=[]
+  try {
+    for(const [i,bytes] of data.files.entries()){
+      const root=bytes && await parse(new Blob([bytes]),i>0)
+      roots.push(root)
+      if(root) surfaces.get(root).forEach((m,j)=>{
+        const [metal,rough,normal]=data.mats[i][j]
+        if(metal!=null) m.metalness=metal
+        if(rough!=null) m.roughness=rough
+        if(normal) m.normalScale.fromArray(normal)
       })
-      const size = bounds(root).radius
-      if(!(size>0 && Number.isFinite(size))) throw Error('未找到有效网格')
+    }
+  } catch(e){roots.forEach(release); throw e}
+  install(roots[0])
+  data.bindings.forEach((b,i)=>{
+    const s=slots[i]
+    s.original=candidates[b.index]
+    setPose(s.original,b.original)
+    if(roots[i+1]){
+      replace(s,roots[i+1])
+      setPose(s.part,b.part)
+    }
+  })
+  part.selectedIndex=data.selection
+  fit()
+  edit()
+  refresh()
+  status('已恢复本机装配')
+})
+let download
+$('export').onclick=()=>run('正在生成静态 GLB…',async()=>{
+  if(!model) throw Error('请先导入 GLB')
+  if([model,...slots.map(s=>s.part?.children[0])].some(o=>o && sources.get(o).unsupported))
+    throw Error('含动画、骨骼或未验证扩展，请使用本机保存')
+  model.updateMatrixWorld(true)
+  const bytes=await new GLTFExporter().register(preserveImages).parseAsync(model,{binary:true,onlyVisible:true,trs:true})
+  if(download) URL.revokeObjectURL(download)
+  download=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}))
+  const link=$('download')
+  link.href=download
+  link.download='assembly-'+Date.now()+'.glb'
+  link.hidden=false
+  link.textContent='下载 GLB 快照 · '+(bytes.byteLength/1e6).toFixed(1)+' MB'
+  status('已生成快照，编辑后请重新生成')
+})
+function choose(slot){
+  const input=$('file')
+  input.value=''
+  input.onchange=()=>{
+    const file=input.files[0]
+    if(!file) return
+    run('解析 '+file.name,async()=>{
+      const root=await parse(file,!!slot)
       if(slot) replace(slot,root)
       else install(root)
-    } catch(error){
-      if(root && !root.parent) release(root)
-      status('加载失败 · '+error.message)
-    } finally {
-      busy = false
-      sync()
-    }
+    })
   }
   input.click()
 }

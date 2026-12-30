@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>镜世界 · 角色检视 V2.0</title>
+<title>镜世界 · 装配工作台 V2.1</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -43,9 +43,12 @@ aside{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 <div id="empty"><h1>角色检视</h1>导入本地 GLB 开始观察</div>
 <footer>拖动旋转 · 双指缩放和平移 · 双击聚焦</footer>
 </section>
-<aside>
+<aside id="panel">
 <button id="load">＋ 从文件导入角色 GLB</button>
 <p id="status" role="status">正在初始化 WebGL 2…</p>
+<div class="row"><button id="save">保存到本机</button><button id="resume">恢复存档</button><button id="export">生成 GLB</button></div>
+<a id="download" hidden style="color:#89dcff;line-height:44px"></a>
+<small>本机仅保留最近一次保存。静态快照仅含可见部件。</small>
 <div class="row"><button id="all">全身</button><button id="back">背面</button><button id="spin">自动旋转</button></div>
 <h2>部件 / 独立替换</h2>
 <div id="slots"></div>
@@ -56,7 +59,7 @@ aside{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 <div class="row"><button id="bind" disabled>绑定所选节点</button><button id="clear" disabled>解绑</button></div>
 <div id="pose"></div>
 <button id="zero" disabled>重置变换</button>
-<small>位置以挂点局部单位表示，旋转使用度。刷新后清空。</small>
+<small>位置以挂点局部单位表示，旋转使用度。刷新前请保存。</small>
 <h2>表面 / PBR</h2>
 <select id="materials" aria-label="材质"></select>
 <div id="surface"></div>
