@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {rig,V} from './rig.js'
-import {sample,enabled,scanPose} from './moves.js'
+import {sample,enabled,summonFrame,summonSeconds,contact} from './moves.js'
 import {makeCard,localDeck} from './cards.js'
 import {projectile} from './effects.js'
 
@@ -44,11 +44,26 @@ export function stage(canvas){
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
   camera.aspect=w/h;camera.updateProjectionMatrix()
  }
+ let framing=0
+ function zoomForDrop(t){
+  const u=T.MathUtils.smoothstep(t,2.67,3.37)*(1-T.MathUtils.smoothstep(t,contact,summonSeconds))
+  const finish=T.MathUtils.smoothstep(t,contact+.02,summonSeconds)
+  // Dolly back to reveal the falling gear. Preserve manual orbit and zoom.
+  const target=.671+.10*u-.171*finish
+  const span=Math.max(.79,.72/camera.aspect)
+  const factor=1+u*(Math.max(1.86,1.27/camera.aspect)/span-1)+finish*(Math.max(1.29,1.26/camera.aspect)/span-1)
+  const offset=camera.position.clone().sub(controls.target).multiplyScalar(factor/framing.factor)
+  controls.target.y+=target-framing.target
+  camera.position.copy(controls.target).add(offset)
+  framing={target,factor}
+  controls.update()
+ }
  function frame(angle=-48,action=''){
   const scan=action==='scan',jump=action==='jump',fire=action==='fire'
   const slash=action==='slash',width=scan?.72:fire?2.0:jump?1.38:slash?2.03:1.26
   const d=Math.max(scan?.79:jump?1.98:slash?1.52:1.29,width/camera.aspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
   controls.target.set(0,scan?.671:jump?.79:slash?.59:.50,fire?.68:slash?.20:.115)
+  framing=scan?{target:.671,factor:1}:null
   const a=angle*Math.PI/180
   camera.position.set(Math.sin(a)*d,.105*d,Math.cos(a)*d).add(controls.target)
   controls.update()
@@ -79,9 +94,13 @@ export function stage(canvas){
   frame()
   return actor
  }
- function draw(move,time,gear){
+ function draw(move,time,gear,pending){
   if(actor){
-    actor.pose(move==='scan'?scanPose(time,gear):sample(move,time,gear),gear)
+    if(move==='scan'){
+     const {pose,shown}=summonFrame(time,gear,pending)
+     if(framing)zoomForDrop(time)
+     actor.pose(pose,shown)
+    }else actor.pose(sample(move,time,gear),gear)
     if(move==='fire'&&enabled(move,gear))fx.update(time,actor,gear)
     else fx.hide()
     shadows.forEach((m,i)=>{
@@ -94,5 +113,5 @@ export function stage(canvas){
   renderer.render(scene,camera)
   return renderer.info.render.triangles
  }
- return {load,draw,renderer,scene,camera,controls,frame,resize,fx,get actor(){return actor}}
+ return {load,draw,finishDrop:()=>{if(framing)zoomForDrop(summonSeconds)},renderer,scene,camera,controls,frame,resize,fx,get actor(){return actor}}
 }

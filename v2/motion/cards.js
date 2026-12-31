@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // Source images are never embedded. Build the three action thumbnails from
-// the user's local geometry. A local photo may replace any face for the session.
+// the user's local geometry. A local photo may replace any face in the local browser.
 export const deck={
  saber:['SWORD VENT','龙军刀','ATTACK 2000','#851084'],
  shields:['GUARD VENT','双肩盾','GUARD 2000','#17438e'],
@@ -11,7 +11,9 @@ export const deck={
  survive:['SURVIVE','生存','', '#d1990b']
 }
 export function makeCard(){
- const mesh=new T.Mesh(new T.BoxGeometry(.0355,.052,.0014),new T.MeshBasicMaterial())
+ const edge=new T.MeshStandardMaterial({color:0x968573,metalness:.45,roughness:.52})
+ const back=new T.MeshStandardMaterial({color:0x26161c,roughness:.42})
+ const mesh=new T.Mesh(new T.BoxGeometry(.0355,.052,.00076),[edge,edge,edge,edge,new T.MeshBasicMaterial(),back])
  mesh.visible=false
  return mesh
 }
@@ -90,11 +92,19 @@ export function localDeck(renderer,scene,actor){
  for(const [key,item] of Object.entries({saber:actor.sword,shields:actor.sl,claw:actor.claw})){
   images[key]=face(key,renderItem(renderer,scene,item,key))
  }
- const map=new T.CanvasTexture(images.saber)
- map.colorSpace=T.SRGBColorSpace
- actor.card.material.map=map
- function select(key){
-  if(images[key]&&map.image!==images[key]){map.image=images[key];map.needsUpdate=true}
+ // Only the front (+Z) receives the chosen image. Never paint labels,
+ // borders or a second illustration over the source artwork.
+ const front=actor.card.material[4]
+ function select(key,custom){
+  const source=custom||images[key]
+  if(!source||source===front.map?.image)return
+  front.map?.dispose()
+  front.map=new T.Texture(source)
+  front.map.colorSpace=T.SRGBColorSpace
+  front.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
+  front.map.needsUpdate=true
+  front.needsUpdate=true
  }
+ select('saber')
  return {images,select}
 }

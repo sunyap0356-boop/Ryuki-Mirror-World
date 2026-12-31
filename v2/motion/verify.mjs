@@ -43,3 +43,37 @@ for(let i=0;i<=480;i++){
 assert.equal(scanPose(0,empty).scan.open,0)
 assert.equal(scanPose(scanSeconds,empty).scan.open,0)
 console.log('6 loadouts, 5 tracks and card timing passed')
+
+import {summonFrame,summonSeconds,dropStart,contact} from './moves.js'
+for(const [gear] of combinations){
+ for(const key of ['shields','saber','claw']){
+  if(key==='shields'?gear.shields:gear.right===key)continue
+  let previous=Infinity
+  const before=JSON.stringify(gear)
+  for(let tick=0;tick<=520;tick++){
+   const t=tick/120
+   const {pose,shown}=summonFrame(t,gear,key)
+   finite({...pose,drop:pose.drop?.height??0})
+   if(t<dropStart){
+    assert.deepEqual(shown,{...gear,right:'none'})
+    assert(!pose.drop)
+   }else{
+    assert.deepEqual(shown,summon(gear,key))
+    assert.equal(pose.drop.key,key)
+    assert(pose.drop.height<=previous)
+    assert(t<contact?pose.drop.height>0:pose.drop.height===0)
+    previous=pose.drop.height
+   }
+  }
+  assert.equal(before,JSON.stringify(gear))
+  const end=summonFrame(summonSeconds,gear,key)
+  const rest=sample('',0,end.shown)
+  for(const k in rest){
+   const target=[rest[k]].flat(2)
+   ;[end.pose[k]].flat(2).forEach((x,i)=>assert(Math.abs(x-target[i])<1e-6,k))
+  }
+  // A reverse seek must not leave a landing transform in the next scan.
+  assert(!summonFrame(.9,gear,key).pose.drop)
+ }
+}
+console.log('All valid summon transitions and touchdown poses passed')

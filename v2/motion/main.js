@@ -1,15 +1,15 @@
 import {deck} from './cards.js'
 import {stage} from './stage.js'
-import {moves,summon,enabled,scanSeconds} from './moves.js'
+import {moves,summon,enabled,summonSeconds,dropStart,contact} from './moves.js'
 
 const $=id=>document.getElementById(id)
 const names={saber:'龙军刀',shields:'双肩盾',claw:'龙爪'}
-const angles={scan:6,combo:-56,slash:-33,jump:-62,block:-29,fire:-68}
-const steps=[[.35,'伸手开盖'],[.61,'打开龙召机'],[1.07,'腰带取卡'],[1.8,'亮卡'],[2.19,'对准卡槽'],[2.44,'插卡'],[2.75,'推盖'],[Infinity,'收势']]
+const angles={scan:-12,combo:-56,slash:-33,jump:-62,block:-29,fire:-68}
+const steps=[[.35,'伸手开盖'],[.61,'打开龙召机'],[1.07,'腰带取卡'],[1.8,'亮卡'],[2.19,'对准卡槽'],[2.44,'插卡'],[2.75,'推盖'],[dropStart,'收势'],[contact,'装备降临'],[4.05,'接住装备'],[Infinity,'站稳']]
 let view,gear=summon({},''),pending='',move='',t=0,running=false,busy=false
 let dirty=false,last,frames=0,from=0
 const ready=()=>view?.actor&&!busy
-const length=()=>pending?scanSeconds:moves[move]?.time||0
+const length=()=>pending?summonSeconds:moves[move]?.time||0
 const active=k=>k==='shields'?gear.shields:gear.right===k
 function frame(){
  view.frame(angles[move]??-22,move)
@@ -110,16 +110,15 @@ function loop(now){
   if(t>=length()){
     running=false
     if(pending){
+      // Finish the dolly without replacing the user's view on the last frame.
+      view.finishDrop()
       gear=summon(gear,pending)
-      pending='';start()
+      pending='';move='';t=0;last=undefined;sync()
     }else sync()
   }else timeline()
  }
  dirty=false
- // The right hand is free while it operates the reader. Cancel restores
- // the equipped inventory without committing the pending selection.
- const shown=pending?{...gear,right:'none'}:gear
- const tris=view.draw(move,t,shown)
+ const tris=view.draw(move,t,gear,pending)
  if(!ready())return
  if(!running||!frames)from=now
  frames++
@@ -144,7 +143,52 @@ try{
 }
 sync()
 
-const custom={}
+const custom={},photos={}
+const batchKeys=['shields','dragon','claw','final','saber','survive']
+let revision=0
+async function decodePhoto(file){
+ const url=URL.createObjectURL(file)
+ try{
+  const image=new Image()
+  image.src=url
+  await image.decode()
+  if(image.naturalWidth*image.naturalHeight>16000000)throw Error('图片过大')
+  return image
+ }finally{URL.revokeObjectURL(url)}
+}
+function setPhoto(key,photo,art){
+ if(photo){custom[key]=art;photos[key]=photo}
+ else{delete custom[key];delete photos[key]}
+ displayCard(key,$('art-'+key))
+ if(pending===key){selectCard(key);dirty=true}
+}
+async function applyPhotos(files){
+ const id=++revision
+ const batch=[]
+ for(const k of batchKeys)if(files[k])batch.push([k,files[k],await decodePhoto(files[k])])
+ if(id!==revision)return
+ for(const parts of batch)setPhoto(...parts)
+ $('photoError').textContent=''
+}
+function storage(action){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open('motion-local-card-art',1)
+  request.onupgradeneeded=()=>request.result.createObjectStore('cards')
+  request.onerror=()=>reject(request.error)
+  request.onsuccess=()=>{
+   const db=request.result
+   try{
+    const tx=db.transaction('cards',action==='get'?'readonly':'readwrite')
+    const store=tx.objectStore('cards')
+    const op=action==='save'?store.put(photos,'set'):action==='reset'?store.delete('set'):store.get('set')
+    tx.oncomplete=()=>resolve(op.result)
+    tx.onabort=()=>reject(tx.error)
+   }catch(e){reject(e)}
+   finally{db.close()}
+  }
+ })
+}
+
 function displayCard(key,host){
  const art=custom[key]||view?.actor?.deck.images[key]
  const cv=document.createElement('canvas');cv.width=384;cv.height=560
@@ -161,8 +205,7 @@ function displayCard(key,host){
 }
 function selectCard(key){
  const cards=view.actor.deck
- if(custom[key])cards.images[key]=custom[key]
- cards.select(key)
+ cards.select(key,custom[key])
  displayCard(key,$('face'))
 }
 for(const [key,[title,label,stat]] of Object.entries(deck)){
@@ -177,16 +220,10 @@ for(const [key,[title,label,stat]] of Object.entries(deck)){
  input.onchange=async()=>{
   const file=input.files[0];input.value=''
   if(!file)return
-  const url=URL.createObjectURL(file)
   try{
-   const img=new Image();img.src=url;await img.decode()
-   const cv=document.createElement('canvas');cv.width=384;cv.height=560
-   cv.getContext('2d').drawImage(img,0,0,384,560)
-   custom[key]=cv;displayCard(key,face)
-   if(pending===key){selectCard(key);dirty=true}
-   $('photoError').textContent=''
+   await applyPhotos({[key]:file})
+   $('notice').textContent=label+'卡图已替换，尚未保存。'
   }catch{$('photoError').textContent='卡图无法读取，请选择 JPG 或 PNG 图片。'}
-  finally{URL.revokeObjectURL(url)}
  }
  article.append(input,pick)
  $('cards').append(article)
@@ -198,3 +235,28 @@ $('album').onclick=()=>{
  $('close').focus()
 }
 $('close').onclick=()=>{$('book').hidden=true;$('album').focus()}
+
+$('batch').onchange=async e=>{
+ const files=Array.from(e.target.files)
+ e.target.value=''
+ if(!files.length)return
+ if(files.length!==6){$('notice').textContent='请一次选满六张，或在下面逐张选择。';return}
+ try{
+  await applyPhotos(Object.fromEntries(batchKeys.map((k,i)=>[k,files[i]])))
+  $('notice').textContent='六张卡图已贴上，请核对顺序后保存。'
+ }catch{$('notice').textContent='导入失败，原卡组已保留。请选择可读取的 JPG 或 PNG。'}
+}
+$('saveFaces').onclick=async()=>{
+ if(!Object.keys(photos).length){$('notice').textContent='请先选择卡图。';return}
+ try{await storage('save');$('notice').textContent='卡图已保存在此浏览器。'}
+ catch{$('notice').textContent='浏览器无法保存，当前页面仍可使用。'}
+}
+$('resetFaces').onclick=async()=>{
+ revision++
+ for(const k of batchKeys)setPhoto(k)
+ try{await storage('reset');$('notice').textContent='已清除本机卡图。'}
+ catch{$('notice').textContent='已暂时恢复默认，未能清除浏览器存档。'}
+}
+storage('get').then(async files=>{
+ if(files&&!revision){await applyPhotos(files);$('notice').textContent='已载入本机卡图。'}
+}).catch(()=>{$('notice').textContent='暂时无法读取本机卡图，可手动选择。'})

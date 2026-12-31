@@ -7,6 +7,10 @@ const smooth=(a,b,x)=>T.MathUtils.smoothstep(x,a,b)
 const rot=(x,y,z)=>Q().setFromEuler(new T.Euler(x,y,z,'YXZ'))
 const up=V(0,1,0), forward=V(0,0,1)
 const align=(a,b)=>Q().setFromUnitVectors(a.clone().normalize(),b.clone().normalize())
+// Transport the arm through the forward direction. When an overhead
+// strike is almost opposite to the bind direction, a single shortest
+// arc has no stable rotation axis and can flip the bracer.
+const armTurn=(bind,dir)=>align(forward,dir).multiply(align(bind,forward))
 function frame(axis,normal){
  const x=axis.clone().normalize(), z=V().crossVectors(x,normal).normalize()
  return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,V().crossVectors(z,x),z))
@@ -103,7 +107,7 @@ export function rig(gltf,card=new T.Group()){
  const pads=[sr,sl].map(obj=>({obj,pos:obj.position.clone(),rot:obj.quaternion.clone()}))
  const swordRest=sword.quaternion.clone()
  const gripAxis=V(.43,.25,.91).normalize()
- const clawRest=claw.quaternion.clone()
+ const clawRest=claw.quaternion.clone(),clawOrigin=claw.position.clone()
  const f0=V(1,0,0).applyQuaternion(clawRest)
  const h0=V(0,1,0).applyQuaternion(clawRest)
  const rotBone=(joint,world)=>{
@@ -127,14 +131,14 @@ export function rig(gltf,card=new T.Group()){
    const b=dst.clone().multiplyScalar(dist).sub(a)
    const sagittal=angle=>V(-.11,-Math.cos(angle),Math.sin(angle)).normalize()
    a.normalize().lerp(sagittal(p.lift),swing).normalize()
-   b.normalize().lerp(sagittal(p.lift-p.bend),swing).normalize()
+   b.normalize().lerp(sagittal(p.lift-p.bend-.58*Math.sin(Math.PI*swing)),swing).normalize()
    if(p.air>0){
      a.lerp(V(s*.25,-.65,s<0?.71:.36),p.air).normalize()
      b.lerp(V(s*.08,-.63,s<0?-.46:-.92),p.air).normalize()
    }
    const qa=align(shin.restOffset,a),qb=align(foot.restOffset,b)
    rotBone(thigh,qa);rotBone(shin,qb);rotBone(pad,qa.clone().slerp(qb,.47))
-   rotBone(foot,rot(p.toe*swing+.55*p.air,-s*.14*(1-swing),0))
+   rotBone(foot,rot(p.toe*swing+.55*p.air,-s*.14*(1-swing)+(s>0?p.pivot:0),0))
  }
  function pose(p,gear){
    sl.visible=sr.visible=gear.shields
@@ -145,28 +149,29 @@ export function rig(gltf,card=new T.Group()){
    })
    sword.visible=gear.right==='saber'
    claw.visible=gear.right==='claw'
+   claw.position.copy(clawOrigin);claw.quaternion.copy(clawRest)
    hip.position.copy(point(p.x+5,p.y,p.z))
-   rotBone(hip,rot(.025,p.yaw*.48,p.bank*.5))
+   rotBone(hip,rot(.025,p.hips,p.bank*.5))
    rotBone(chest,rot(p.lean,p.yaw,p.bank))
-   rotBone(head,rot(.025-p.lean*.13,p.yaw*.10,0))
+   rotBone(head,rot(p.nod,p.gaze,-p.bank*.18))
    for(const l of limbs){
      legs(l,p)
      const {s,upper,fore,hand}=l
      const [u,f]=s<0?p.right:p.left
      const dir=V(...f).normalize()
-     rotBone(upper,align(fore.restOffset,V(...u)))
-     let q=align(hand.restOffset,dir)
+     rotBone(upper,armTurn(fore.restOffset,V(...u)))
+     let q=armTurn(hand.restOffset,dir)
      if(s<0 && claw.visible){
        const ref=frame(f0,h0)
        const top=V(-1,0,0).lerp(up,p.aim).projectOnPlane(dir)
-       q=frame(dir,top).multiply(ref.invert())
+       q.slerp(frame(dir,top).multiply(ref.invert()),p.drop?.roll??1)
      }
      rotBone(fore,q);rotBone(hand,q)
    }
    card.visible=false
    slide.forEach((o,i)=>o.position.x=baseX[i]+.062*(p.scan?.open||0))
    if(p.scan){
-     const {tap,pick,ready,show,insert,open,shut,progress,t}=p.scan
+     const {tap,pick,ready,show,insert,draw,sweep,open,shut,progress,t}=p.scan
      const axis=V(...p.left[1]).normalize()
      // Reader +X points to the fist, +Z out of the forearm.
      const roll=frame(axis,V().crossVectors(forward,axis)).multiply(readerRest)
@@ -180,8 +185,9 @@ export function rig(gltf,card=new T.Group()){
      const target=grip.multiplyScalar(1-mix)
        .addScaledVector(slot(-.036+.062*open,.105),tap)
        .addScaledVector(V(-.033,.55,.132),pick)
-       .addScaledVector(V(-.176,.818,.145),show)
+       .addScaledVector(V(-.176,.818+.006*Math.sin(t*9),.145),show)
        .addScaledVector(path,insert)
+       .add(V(-.056*draw,.038*sweep,.054*draw+.036*sweep))
      const start=right.upper.getWorldPosition(V())
      const delta=target.sub(start)
      const l1=right.fore.restOffset.length(),l2=right.hand.restOffset.length()+.048
@@ -192,12 +198,12 @@ export function rig(gltf,card=new T.Group()){
        V(-.9,-.85,.29).projectOnPlane(delta).normalize(),Math.sqrt(Math.max(0,l1*l1-reach*reach)))
      const fore=delta.multiplyScalar(d).sub(elbow).normalize()
 
-     rotBone(right.upper,right.upper.world.clone().slerp(align(right.fore.restOffset,elbow),mix))
-     const rq=right.fore.world.clone().slerp(align(right.hand.restOffset,fore),mix)
+     rotBone(right.upper,right.upper.world.clone().slerp(armTurn(right.fore.restOffset,elbow),mix))
+     const rq=right.fore.world.clone().slerp(armTurn(right.hand.restOffset,fore),mix)
      rotBone(right.fore,rq);rotBone(right.hand,rq)
      card.visible=t>=.94&&t<2.69
      const orientation=guide.getWorldQuaternion(Q()).multiply(rot(0,0,Math.PI/2))
-     card.quaternion.copy(rot(-.14,.12,-.17)).slerp(orientation,insert)
+     card.quaternion.copy(rot(-.14+.19*draw,.12-.24*sweep,-.17+.33*draw-.28*sweep)).slerp(orientation,insert)
      const edge=V(0,.025,.023).applyQuaternion(card.quaternion)
      card.position.copy(right.hand.getWorldPosition(V())).addScaledVector(fore,.054).add(edge)
        .lerp(slot(-.094+.062*progress,.057),insert)
@@ -207,6 +213,19 @@ export function rig(gltf,card=new T.Group()){
      sword.quaternion.copy(align(gripAxis,dir)).multiply(swordRest)
      sword.position.copy(right.hand.getWorldPosition(V())).addScaledVector(V(...p.right[1]).normalize(),.054)
      sword.position.addScaledVector(dir,.006)
+   }
+   if(p.drop?.height>0){
+     // Begin above the top of frame. Convert vertical displacement to the
+     // socket parent's space; never accumulate a transform across frames.
+     const {key,height}=p.drop
+     function descend(o,side){
+       const inv=o.parent.getWorldQuaternion(Q()).invert()
+       o.position.add(V(side*height*.065,height,.028*height).applyQuaternion(inv))
+       const axis=up.clone().applyQuaternion(inv)
+       o.quaternion.premultiply(Q().setFromAxisAngle(axis,side*height*.56))
+     }
+     if(key==='shields'){descend(sl,1);descend(sr,-1)}
+     else descend(key==='saber'?sword:claw,-1)
    }
    root.updateMatrixWorld(true)
  }
