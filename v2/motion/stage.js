@@ -1,0 +1,98 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {rig,V} from './rig.js'
+import {sample,enabled,scanPose} from './moves.js'
+import {makeCard,localDeck} from './cards.js'
+import {projectile} from './effects.js'
+
+export function stage(canvas){
+ const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.025,20)
+ const controls=new OrbitControls(camera,canvas)
+ controls.minDistance=.46;controls.maxDistance=6
+ const room=new RoomEnvironment(),pm=new T.PMREMGenerator(renderer)
+ scene.environment=pm.fromScene(room,.04).texture
+ scene.environmentIntensity=.73
+ room.dispose();pm.dispose()
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15
+ function sun(color,strength,position){
+  const light=new T.DirectionalLight(color,strength);light.position.copy(position);scene.add(light)
+ }
+ sun(0xffefe4,2.4,V(-3,5,2));sun(0xbfdfff,2.9,V(1,2,-3));sun(0xffffff,.58,V(3,1,1))
+ const floor=new T.Mesh(new T.CircleGeometry(3,112),new T.MeshStandardMaterial({color:0x242932,metalness:.32,roughness:.73}))
+ floor.rotation.x=-Math.PI/2;floor.position.y=-.01;scene.add(floor)
+ const grid=new T.GridHelper(5,32,0x505966,0x454c57)
+ grid.position.y=-.009;grid.material.transparent=true;grid.material.opacity=.22;scene.add(grid)
+ for(const r of [.48,.496,1.25]){
+   const circle=new T.Mesh(new T.RingGeometry(r-.0018,r,128),new T.MeshBasicMaterial({color:0x77808a,transparent:true,opacity:.56}))
+   circle.rotation.x=-Math.PI/2;circle.position.y=-.008;scene.add(circle)
+ }
+ const cv=document.createElement('canvas');cv.width=cv.height=128
+ const ctx=cv.getContext('2d'),g=ctx.createRadialGradient(64,64,0,64,64,64)
+ g.addColorStop(0,'#000000ed');g.addColorStop(.5,'#00000088');g.addColorStop(1,'#00000000')
+ ctx.fillStyle=g;ctx.fillRect(0,0,128,128)
+ const tex=new T.CanvasTexture(cv)
+ const shadows=[0,1,2].map(()=>{
+  const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}))
+  m.rotation.x=-Math.PI/2;scene.add(m);m.visible=false;return m
+ })
+ const fx=projectile(scene)
+ let actor=null
+ function resize(w,h,dpr=1){
+  renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
+  camera.aspect=w/h;camera.updateProjectionMatrix()
+ }
+ function frame(angle=-48,action=''){
+  const scan=action==='scan',jump=action==='jump',fire=action==='fire'
+  const slash=action==='slash',width=scan?.72:fire?2.0:jump?1.38:slash?2.03:1.26
+  const d=Math.max(scan?.79:jump?1.98:slash?1.52:1.29,width/camera.aspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
+  controls.target.set(0,scan?.671:jump?.79:slash?.59:.50,fire?.68:slash?.20:.115)
+  const a=angle*Math.PI/180
+  camera.position.set(Math.sin(a)*d,.105*d,Math.cos(a)*d).add(controls.target)
+  controls.update()
+ }
+ function release(root){
+  const garbage=new Set()
+  root.traverse(o=>{
+   if(o.geometry)garbage.add(o.geometry)
+   if(o.skeleton) garbage.add(o.skeleton)
+   for(const m of [o.material].flat().filter(Boolean)){
+    garbage.add(m)
+    for(const t of Object.values(m))if(t?.isTexture)garbage.add(t)
+   }
+  })
+  garbage.forEach(x=>{x.dispose();x.image?.close?.()})
+ }
+ async function load(file){
+  if(file.size>90*1048576)throw Error('请选择 Fit 13.3 轻量版或移动版')
+  const buf=await file.arrayBuffer(),v=new DataView(buf)
+  if(v.getUint32(0,true)!==0x46546c67 || v.getUint32(8,true)!==buf.byteLength)throw Error('GLB 文件不完整')
+  const json=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,v.getUint32(12,true))))
+  if([...json.buffers,...json.images||[]].some(e=>e.uri))throw Error('仅支持贴图内嵌的 GLB')
+  const data=await new GLTFLoader().parseAsync(buf,'')
+  let next
+  try{next=rig(data,makeCard());next.deck=localDeck(renderer,scene,next)}catch(e){data.scenes.forEach(release);throw e}
+  if(actor){scene.remove(actor.root);release(actor.root)}
+  actor=next;scene.add(actor.root);fx.hide()
+  frame()
+  return actor
+ }
+ function draw(move,time,gear){
+  if(actor){
+    actor.pose(move==='scan'?scanPose(time,gear):sample(move,time,gear),gear)
+    if(move==='fire'&&enabled(move,gear))fx.update(time,actor,gear)
+    else fx.hide()
+    shadows.forEach((m,i)=>{
+     const p=(i===2?actor.bones[0]:actor.limbs[i].foot).getWorldPosition(V())
+     m.visible=true;m.position.set(p.x,-.006,p.z+(i<2?.032:0))
+     m.scale.set(i===2?.7:.205,i===2?.53:.295,1)
+     m.material.opacity=i===2?.4:Math.max(0,1-4*Math.max(0,p.y-.055))
+    })
+  }
+  renderer.render(scene,camera)
+  return renderer.info.render.triangles
+ }
+ return {load,draw,renderer,scene,camera,controls,frame,resize,fx,get actor(){return actor}}
+}
