@@ -1,12 +1,13 @@
 import {deck} from './cards.js'
 import {stage} from './stage.js'
-import {moves,summon,enabled,summonSeconds,dropStart,contact} from './moves.js'
+import {moves,summon,enabled,summonSeconds,dropStart,contact,recovery} from './moves.js'
 
 const $=id=>document.getElementById(id)
 const names={saber:'龙军刀',shields:'双肩盾',claw:'龙爪'}
 const angles={scan:-12,combo:-56,slash:-33,jump:-62,block:-29,fire:-68}
 const steps=[[.35,'伸手开盖'],[.61,'打开龙召机'],[1.07,'腰带取卡'],[1.8,'亮卡'],[2.19,'对准卡槽'],[2.44,'插卡'],[2.75,'推盖'],[dropStart,'收势'],[contact,'装备降临'],[4.05,'接住装备'],[Infinity,'站稳']]
 let view,gear=summon({},''),pending='',move='',t=0,running=false,busy=false
+let queued='',previous=null
 let dirty=false,last,frames=0,from=0
 const ready=()=>view?.actor&&!busy
 const length=()=>pending?summonSeconds:moves[move]?.time||0
@@ -37,6 +38,7 @@ function sync(){
  }
  for(const k in moves)$(k).disabled=!ready()||!!pending||!enabled(k,gear)
  $('track').textContent=pending?'召唤 · '+names[pending]:moves[move]?.name||'待机'
+ if(queued)$('track').textContent+=' → '+moves[queued].name
  $('gear').textContent=pending?'召唤中 · '+names[pending]:Object.keys(names).filter(active).map(k=>names[k]).join(' + ')||'空手'
  $('play').disabled=$('seek').disabled=!ready()||!length()
  $('play').textContent=running?'暂停':t>=length()&&move?'重播':t?'继续':'播放'
@@ -47,9 +49,10 @@ function sync(){
  timeline()
  dirty=true
 }
-function start(key=''){
+function start(key='',outgoing=null){
+ queued='';previous=outgoing
  move=key;t=0;running=!!key;last=undefined
- frame();sync()
+ view.frame(angles[move]??-22,move,!!move);sync()
 }
 for(const k in names)$(k).onclick=()=>{
  if(!ready()||pending)return
@@ -63,7 +66,13 @@ for(const [k,m] of Object.entries(moves)){
  el.id=k;el.textContent=m.name
  const label=document.createElement('span')
  label.textContent=m.requires;el.append(label)
- el.onclick=()=>{if(ready()&&!pending&&enabled(k,gear))start(k)}
+ el.onclick=()=>{
+  if(!ready()||pending||!enabled(k,gear))return
+  if(running&&moves[move]){
+   queued=k
+   sync()
+  }else start(k)
+ }
  $('moves').append(el)
 }
 $('stop').onclick=()=>{
@@ -72,12 +81,13 @@ $('stop').onclick=()=>{
 }
 $('play').onclick=()=>{
  if(!ready()||!move)return
- if(t>=length())t=0
+ if(t>=length()){t=0;previous=null}
  running=!running;last=undefined;sync()
 }
 $('seek').oninput=()=>{
  if(!move)return
  running=false
+ queued='';previous=null
  // Seeking is inspection only. Commit an equip only in the playback loop.
  t=length()*Math.min(pending?.999:1,Number($('seek').value)/1000)
  sync()
@@ -106,7 +116,13 @@ function loop(now){
  if(running){
   const dt=last===undefined?0:Math.min(.10,(now-last)/1000)
   last=now
-  t=Math.min(length(),t+dt*Number($('speed').value))
+  const next=t+dt*Number($('speed').value)
+  if(queued&&next>=recovery[move]){
+   const exit=Math.max(t,recovery[move])
+   start(queued,{move,t:exit})
+   t=next-exit
+   last=now
+  }else t=Math.min(length(),next)
   if(t>=length()){
     running=false
     if(pending){
@@ -118,7 +134,7 @@ function loop(now){
   }else timeline()
  }
  dirty=false
- const tris=view.draw(move,t,gear,pending)
+ const tris=view.draw(move,t,gear,pending,previous)
  if(!ready())return
  if(!running||!frames)from=now
  frames++

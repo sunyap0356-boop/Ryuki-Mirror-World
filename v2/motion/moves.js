@@ -223,3 +223,16 @@ export function summonFrame(t,gear,key){
  }
  return {pose,shown}
 }
+
+// A single buffered attack can enter during recovery. The jump must land
+// first, and the fire effect must expire before control changes tracks.
+export const recovery={combo:1.49,slash:.90,jump:1.45,block:1.03,fire:1.56}
+export const fadeTime=.205
+export function linkedPose(move,t,gear,previous){
+ const current=sample(move,t,gear)
+ if(!previous||t>=fadeTime||!enabled(move,gear)||!enabled(previous.move,gear))return current
+ const outgoing=sample(previous.move,previous.t+t,gear)
+ const weight=ramp(t/fadeTime)
+ for(const k of Object.keys(current))current[k]=blend(outgoing[k],current[k],weight)
+ return current
+}

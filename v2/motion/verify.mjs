@@ -77,3 +77,16 @@ for(const [gear] of combinations){
  }
 }
 console.log('All valid summon transitions and touchdown poses passed')
+
+import {linkedPose,fadeTime,recovery} from './moves.js'
+let pairs=0
+for(const [gear,available] of combinations){
+ for(const from of available)for(const to of available){
+  const previous={move:from,t:recovery[from]}
+  assert.deepEqual(linkedPose(to,0,gear,previous),sample(from,previous.t,gear))
+  assert.deepEqual(linkedPose(to,fadeTime,gear,previous),sample(to,fadeTime,gear))
+  for(let i=0;i<=60;i++)finite(linkedPose(to,fadeTime*i/60,gear,previous))
+  pairs++
+ }
+}
+console.log(pairs,'continuous crossfade combinations passed')

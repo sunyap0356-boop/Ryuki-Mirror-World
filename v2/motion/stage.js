@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {rig,V} from './rig.js'
-import {sample,enabled,summonFrame,summonSeconds,contact} from './moves.js'
+import {linkedPose,enabled,summonFrame,summonSeconds,contact} from './moves.js'
 import {makeCard,localDeck} from './cards.js'
 import {projectile} from './effects.js'
 
@@ -58,14 +58,38 @@ export function stage(canvas){
   framing={target,factor}
   controls.update()
  }
- function frame(angle=-48,action=''){
+ // Move on a camera arc rather than a chord through the actor.
+ let travel=null
+ controls.addEventListener('start',()=>{travel=null})
+ function easeView(t){
+  if(!travel)return
+  const {a,b,from,to}=travel
+  const k=T.MathUtils.smoothstep(t,0,.32)
+  controls.target.lerpVectors(from,to,k)
+  const yaw=Math.atan2(Math.sin(b.theta-a.theta),Math.cos(b.theta-a.theta))
+  camera.position.setFromSphericalCoords(
+   T.MathUtils.lerp(a.radius,b.radius,k),T.MathUtils.lerp(a.phi,b.phi,k),a.theta+yaw*k
+  ).add(controls.target)
+  if(k===1)travel=null
+  controls.update()
+ }
+ function frame(angle=-48,action='',animate=false){
+  const from=controls.target.clone()
+  const start=new T.Spherical().setFromVector3(camera.position.clone().sub(from))
+  travel=null
   const scan=action==='scan',jump=action==='jump',fire=action==='fire'
   const slash=action==='slash',width=scan?.72:fire?2.0:jump?1.38:slash?2.03:1.26
   const d=Math.max(scan?.79:jump?1.98:slash?1.52:1.29,width/camera.aspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
   controls.target.set(0,scan?.671:jump?.79:slash?.59:.50,fire?.68:slash?.20:.115)
   framing=scan?{target:.671,factor:1}:null
   const a=angle*Math.PI/180
-  camera.position.set(Math.sin(a)*d,.105*d,Math.cos(a)*d).add(controls.target)
+  const aim=V(Math.sin(a)*d,.105*d,Math.cos(a)*d)
+  if(animate){
+   travel={from,to:controls.target.clone(),a:start,b:new T.Spherical().setFromVector3(aim)}
+   controls.target.copy(from)
+   return
+  }
+  camera.position.copy(aim).add(controls.target)
   controls.update()
  }
  function release(root){
@@ -94,13 +118,14 @@ export function stage(canvas){
   frame()
   return actor
  }
- function draw(move,time,gear,pending){
+ function draw(move,time,gear,pending,previous){
+  easeView(time)
   if(actor){
     if(move==='scan'){
      const {pose,shown}=summonFrame(time,gear,pending)
      if(framing)zoomForDrop(time)
      actor.pose(pose,shown)
-    }else actor.pose(sample(move,time,gear),gear)
+    }else actor.pose(linkedPose(move,time,gear,previous),gear)
     if(move==='fire'&&enabled(move,gear))fx.update(time,actor,gear)
     else fx.hide()
     shadows.forEach((m,i)=>{
