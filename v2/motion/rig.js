@@ -121,6 +121,14 @@ export function rig(gltf,card=new T.Group()){
    const lenA=shin.restOffset.length(),lenB=foot.restOffset.length()
    const heel=point(s*145,54,s<0?-130:80)
    const swing=s<0?p.kick:0
+   // Unload the rear heel around the ball of the foot. Solve the ankle
+   // against this pivot, keeping the shoe on the floor through the drive.
+   const push=s<0?p.push:0
+   if(push>0){
+     const toe=point(0,-54,96)
+     heel.add(toe.clone().applyQuaternion(rot(0,.14,0)))
+     heel.sub(toe.applyQuaternion(rot(push,.14,0)))
+   }
    const dst=heel.sub(origin)
    // A planted two-link IK chain. Keep a slight bend even at full extension.
    const dist=T.MathUtils.clamp(dst.length(),Math.abs(lenA-lenB)+.002,lenA+lenB-.0005)
@@ -138,7 +146,7 @@ export function rig(gltf,card=new T.Group()){
    }
    const qa=align(shin.restOffset,a),qb=align(foot.restOffset,b)
    rotBone(thigh,qa);rotBone(shin,qb);rotBone(pad,qa.clone().slerp(qb,.47))
-   rotBone(foot,rot(p.toe*swing+.55*p.air,-s*.14*(1-swing)+(s>0?p.pivot:0),0))
+   rotBone(foot,rot(push+p.toe*swing+.55*p.air,-s*.14*(1-swing)+(s>0?p.pivot:0),0))
  }
  function pose(p,gear){
    sl.visible=sr.visible=gear.shields

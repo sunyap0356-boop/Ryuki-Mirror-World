@@ -72,11 +72,31 @@ const track={
  [.74,{x:13,brace:1,y:428,z:17,yaw:-.145,lean:.20,bank:-.055}],
  [.84,{x:6,brace:.94,y:408,z:-21,yaw:-.28,lean:.08,bank:.01}],
  [1.02,{x:-6,brace:.97,y:424,z:-11,yaw:-.34,lean:.14,bank:.025}],[1.36,{}]],
- fire:[[0,{}],[.34,{x:-21,y:448,z:-30,yaw:-.73,lean:.12,right:[[-.65,-.7,-.34],[-.34,.67,.78]],aim:.63}],
- [.69,{x:15,y:465,z:22,yaw:.30,lean:.12,right:[[.08,-.2,.95],[.075,.055,1]],aim:.96}],
- [.835,{x:22,y:462,z:30,yaw:.38,lean:.15,right:cannon,aim:1}],
- [.96,{x:-4,y:456,z:-3,yaw:.19,lean:.02,right:[[.04,-.19,1],[-.05,.28,.95]],aim:1}],
- [1.33,{x:5,y:467,z:11,yaw:.26,lean:.09,right:[[.14,-.24,1],[.05,.07,1]],aim:1}],
+ // Settle over the rear leg, then drive the pelvis ahead of the shoulder.
+ // The elbow opens last, just before the release marker.
+ fire:[
+ [0,{}],
+ [.16,{x:-21,y:434,z:-39,yaw:-.50,lean:.18,bank:.03,
+   right:[[-.69,-.70,-.15],[.08,.23,.94]],aim:.61}],
+ [.355,{x:-53,y:364,z:-77,yaw:-.87,lean:.34,bank:.075,
+   right:[[-.40,-.55,-.75],[-.07,.46,.89]],left:[[.45,-.56,.71],[-.47,.43,.77]],aim:.66}],
+ [.445,{x:-45,y:353,z:-61,yaw:-.89,lean:.33,bank:.06,
+   right:[[-.32,-.43,-.83],[-.11,.34,.94]],left:[[.36,-.55,.76],[-.44,.45,.78]],aim:.7}],
+ [.566,{x:-12,y:377,z:2,yaw:-.53,lean:.255,push:.05,
+   right:[[-.57,-.63,-.52],[.18,.29,.97]],left:[[.38,-.64,.66],[-.42,.53,.76]],aim:.80}],
+ [.685,{x:24,y:416,z:64,yaw:.105,lean:.241,bank:-.048,push:.20,
+   right:[[-.41,-.73,.53],[.15,.19,.96]],left:[[.50,-.81,-.15],[-.45,.73,.53]],aim:.946}],
+ [.789,{x:43,y:449,z:97,yaw:.54,lean:.208,bank:-.081,push:.365,
+   right:cannon,left:[[.54,-.65,-.52],[-.27,.36,.90]],aim:1}],
+ [.846,{x:48,y:452,z:101,yaw:.56,lean:.219,bank:-.09,push:.39,
+   right:[[.145,-.08,.97],[.022,.025,1]],left:[[.54,-.66,-.49],[-.23,.26,.94]],aim:1}],
+ [.979,{x:27,y:419,z:47,yaw:.28,lean:.084,bank:-.029,push:.16,
+   right:[[-.14,-.46,.87],[-.035,.40,.91]],left:[[.62,-.79,-.11],[-.45,.57,.73]],aim:.98}],
+ [1.159,{x:31,y:439,z:52,yaw:.305,lean:.145,bank:-.045,push:.102,
+   right:[[.02,-.37,.93],[.06,.16,.97]],aim:.96}],
+ [1.41,{x:9,y:452,z:21,yaw:.12,lean:.14,
+   right:[[-.28,-.67,.67],[.12,.063,.97]],aim:.87}],
+ [1.68,{x:-9,y:448,z:-16,yaw:-.28,lean:.13,right:[[-.58,-.79,.19],[.14,.09,.98]],aim:.62}],
  [1.95,{}]]
 }
 export const release=.81
@@ -112,7 +132,7 @@ function arc(t,a,b){
 export function sample(move,t,g){
  const rest={x:0,y:464,z:-9,yaw:-.33,lean:.095,bank:0,kick:0,lift:.52,bend:1.2,toe:0,air:0,
   right:g.right==='none'?guard:armed,left:cover,aim:g.right==='claw'?.55:0,blade:[-.25,.71,.68],brace:0,
-  hips:-.33*.48,gaze:-.033,nod:.01265,pivot:0}
+  hips:-.33*.48,gaze:-.033,nod:.01265,pivot:0,push:0}
  if(!move||!enabled(move,g))return rest
  const keys=track[move],p={...rest}
  const envelope=ramp(t/.115)*ramp((moves[move].time-t)/.135)
@@ -126,6 +146,11 @@ export function sample(move,t,g){
  const lag=move==='fire'?.01:.024
  p.right=[read('right',-.004)[0],read('right',-lag)[1]]
  p.blade=read('blade',-.032)
+ if(move==='fire'){
+   const load=arc(t,.04,.73),thrust=arc(t,.56,1.08)
+   p.nod-=.12*load+.052*thrust
+   p.gaze+=.105*load-.062*thrust
+ }
  if(move==='combo'){
    p.pivot=.36*arc(t,.68,1.53)
    p.bend=read('bend',-.022)

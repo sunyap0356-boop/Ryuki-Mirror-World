@@ -53,6 +53,16 @@ async function run(){
    }
   }
  }
+ // Check the two support points throughout the claw wind-up and thrust.
+ const clawGear={right:'claw',shields:false}
+ const feet=()=>[actor.limbs[0].foot.localToWorld(new Vector3(0,-.054,.096)),
+                actor.limbs[1].foot.getWorldPosition(new Vector3())]
+ actor.pose(sample('fire',0,clawGear),clawGear)
+ const support=feet()
+ for(let i=0;i<=234;i++){
+  actor.pose(sample('fire',i/120,clawGear),clawGear)
+  feet().forEach((p,k)=>assert(p.distanceTo(support[k])<.0005,'Foot slipped during release'))
+ }
  const targets={saber:[actor.sword],shields:[actor.sl,actor.sr],claw:[actor.claw]}
  for(const [key,nodes] of Object.entries(targets)){
   const position=o=>o.getWorldPosition(new Vector3())
@@ -60,6 +70,8 @@ async function run(){
   measure(summonSeconds,t=>{
    const {pose,shown}=summonFrame(t,empty,key)
    actor.pose(pose,shown)
+   if(key==='saber')assert(!actor.sl.visible&&!actor.sr.visible)
+   if(key==='shields')assert(!actor.sword.visible&&!actor.claw.visible)
    const locations=nodes.map(position)
    if(previous&&t<contact)for(const [i,v] of locations.entries())assert(v.y<previous[i].y)
    if(pose.drop)previous=locations
