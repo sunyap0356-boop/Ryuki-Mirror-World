@@ -97,7 +97,12 @@ function firePose(t,rest){
  p.y+=-137*sink+14*rise-35*drive-12*recoil-10*settle
  p.z+=-68*hold(.02,.61,.49,1.16)+132*drive-32*recoil-9*settle
  p.x+=-48*hold(.02,.60,.57,1.13)+48*drive-14*recoil-6*settle
- p.push=.44*hold(.86,1.31,1.58,2.26)-.065*recoil
+ // As weight crosses onto the left leg, unload the right foot for a
+ // short step back. Plant it before the elbow finishes extending.
+ const step=ramp(.93,1.25),recover=ramp(1.78,2.19)
+ p.backStep=55*(step-recover)
+ p.stepLift=4*(14*step*(1-step)+11*recover*(1-recover))
+ p.push=.44*hold(.86,1.31,1.65,2.15)-.296*recoil
  p.hips+=-.22*hold(.025,.63,.82,1.24)+.446*hold(.83,1.24,1.52,2.38)-.05*recoil
  p.yaw+=-.405*coil+.84*hold(.954,1.34,1.56,2.52)-.11*recoil
  p.lean+=.28*hold(.04,.60,.56,1.01)-.053*rise+.51*reach-.118*recoil+.047*settle
@@ -156,7 +161,7 @@ function arc(t,a,b){
 export function sample(move,t,g){
  const rest={x:0,y:464,z:-9,yaw:-.33,lean:.095,bank:0,kick:0,lift:.52,bend:1.2,toe:0,air:0,
   right:g.right==='none'?guard:armed,left:cover,aim:g.right==='claw'?.55:0,blade:[-.25,.71,.68],brace:0,
-  hips:-.33*.48,gaze:-.033,nod:.01265,pivot:0,push:0}
+  hips:-.33*.48,gaze:-.033,nod:.01265,pivot:0,push:0,backStep:0,stepLift:0}
  if(!move||!enabled(move,g))return rest
  if(move==='fire')return firePose(t,rest)
  const keys=track[move],p={...rest}

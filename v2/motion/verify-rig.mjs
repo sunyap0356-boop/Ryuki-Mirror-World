@@ -53,20 +53,41 @@ async function run(){
    }
   }
  }
- // Check the two support points throughout the claw wind-up and thrust.
+ // The left leg supports the step. On the right, check that the toe
+ // moves back only during the step and stays planted through recoil.
  const clawGear={right:'claw',shields:false}
- const feet=()=>[actor.limbs[0].foot.localToWorld(new Vector3(0,-.054,.096)),
-                actor.limbs[1].foot.getWorldPosition(new Vector3())]
- actor.pose(sample('fire',0,clawGear),clawGear)
- const support=feet()
- for(let i=0;i<=Math.ceil(moves.fire.time*120);i++){
-  actor.pose(sample('fire',i/120,clawGear),clawGear)
-  feet().forEach((p,k)=>assert(p.distanceTo(support[k])<.0005,'Foot slipped during release'))
+ const position=node=>node.getWorldPosition(new Vector3())
+ const [right,left]=actor.limbs
+ const ball=()=>right.foot.localToWorld(new Vector3(0,-.054,.096))
+ const knee=leg=>{
+  const k=position(leg.shin)
+  return position(leg.thigh).sub(k).angleTo(position(leg.foot).sub(k))*180/Math.PI
  }
+ actor.pose(sample('fire',0,clawGear),clawGear)
+ const front=position(left.foot),start=ball()
+ let rear
+ for(let i=0;i<=Math.ceil(moves.fire.time*120);i++){
+  const t=i/120
+  actor.pose(sample('fire',t,clawGear),clawGear)
+  const toe=ball()
+  assert(position(left.foot).distanceTo(front)<.0005,'Left foot drift at '+t)
+  assert(toe.y>-.0005&&toe.y<.02,'Right toe clearance at '+t)
+  if(t<=.93||t>=2.19)assert(toe.distanceTo(start)<.0005,'Right foot did not reset')
+  if(t>=1.25&&t<=1.78){
+   rear??=toe
+   assert(rear.z<start.z-.05&&Math.abs(rear.y)<.0005)
+   assert(toe.distanceTo(rear)<.0005,'Right toe slipped after landing at '+t)
+  }
+  if(t>=release-.10&&t<=release+.075){
+   assert(knee(right)>169&&knee(right)<177,'Right leg extension at '+t)
+   assert(knee(left)<115,'Front leg must stay flexed')
+   assert(position(right.foot).z<position(right.shin).z&&position(right.shin).z<position(right.thigh).z)
+  }
+ }
+ console.log('Right step, launch extension, planted support and recovery passed')
  // Release should follow a distinct rise and a shoulder-led thrust.
  // Compare forward velocity peaks on world positions, not local Euler angles.
  const track=[]
- const position=node=>node.getWorldPosition(new Vector3())
  const arm=actor.limbs[0]
  for(let i=0;i<=Math.round(120*release);i++){
   const pose=sample('fire',i/120,clawGear)

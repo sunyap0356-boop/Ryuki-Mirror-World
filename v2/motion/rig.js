@@ -119,7 +119,7 @@ export function rig(gltf,card=new T.Group()){
    const {s,thigh,shin,foot,pad}=l
    const origin=thigh.getWorldPosition(V())
    const lenA=shin.restOffset.length(),lenB=foot.restOffset.length()
-   const heel=point(s*145,54,s<0?-130:80)
+   const heel=s<0?point(-145,54+p.stepLift,-130-p.backStep):point(145,54,80)
    const swing=s<0?p.kick:0
    // Unload the rear heel around the ball of the foot. Solve the ankle
    // against this pivot, keeping the shoe on the floor through the drive.
