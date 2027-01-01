@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {V} from './rig.js'
-import {release,sample} from './moves.js'
+import {release,fireEnd,sample} from './moves.js'
 
 // Periodic 3D density field. A fixed seed keeps a scrubbed flame reproducible.
 function turbulence(){
@@ -37,44 +37,56 @@ function flame(){
    uniform float clock,opacity,wake;
    varying vec3 localEye,entry;
    float sampleField(vec3 q){return texture(field,q/48.).r;}
-   vec3 spectrum(float x){
-    vec3 c=mix(vec3(.62,.027,.003),vec3(1.,.22,.006),smoothstep(.02,.29,x));
-    c=mix(c,vec3(1.,.65,.027),smoothstep(.29,.58,x));
-    c=mix(c,vec3(1.,.94,.39),smoothstep(.54,.84,x));
-    return mix(c,vec3(1.,1.,.90),smoothstep(.84,1.05,x));
+   vec3 spectrum(float k){
+    // Linear light. Encode once, after emission and opacity are evaluated.
+    vec3 c=mix(vec3(.13,.002,.0004),vec3(.94,.017,.0004),smoothstep(.03,.22,k));
+    c=mix(c,vec3(1.,.185,.002),smoothstep(.23,.45,k));
+    c=mix(c,vec3(1.,.75,.022),smoothstep(.44,.73,k));
+    return mix(c,vec3(1.,.991,.79),smoothstep(.7,1.09,k));
    }
    void main(){
     vec3 ray=normalize(entry-localEye);
     vec3 farSide=mix(vec3(-1.9,-1.9,-1.8-wake),vec3(1.9,1.9,1.8),step(vec3(0.),ray));
     vec3 span=abs(farSide-entry)/max(vec3(.00001),abs(ray));
-    float stepLen=min(span.x,min(span.y,span.z))/18.;
-    float temp=0.,mass=0.;
-    for(int i=0;i<18;i++){
+    float stepLen=min(span.x,min(span.y,span.z))/22.;
+    float heat=0.,mass=0.,core=0.;
+    for(int i=0;i<22;i++){
      vec3 p=entry+ray*(float(i)+.5)*stepLen;
-     float back=clamp(-p.z/(1.+wake),0.,1.);
-     p.y-=back*back*.48;
-     p.xy+=back*vec2(sin(clock*17.+p.z*2.4),cos(clock*21.+p.z))*.17;
-     float nose=max(0.,p.z);
-     float d=length(vec3(p.xy,nose))+.80*back;
-     if(d>1.53)continue;
-     vec3 q=p*vec3(2.05,2.05,1.08);
-     q.z+=clock*13.;
-     q.y-=clock*3.;
-     float a=sampleField(q+4.);
-     float b=sampleField(q*2.16+a*1.6+vec3(0.,clock,0.));
-     float c=sampleField(q*4.41+b*1.3);
-     float f=.56*a+.29*b+.15*c;
-     float edge=(f-.5)*(.97+.59*back);
-     float density=1.-d+edge-.24*smoothstep(.82,1.,back);
-     float tongue=1.-length(vec3(p.xy,nose-.06))*1.44-back*1.27;
-     float hot=max(density-.20*back,tongue+.21+.17*(c-.5));
-     mass+=smoothstep(.01,.45,density)*stepLen;
-     temp=max(temp,hot);
+     float tail=clamp(-p.z/(wake+1.),0.,1.);
+     float flow=p.z*1.42+clock*9.;
+     vec2 twist=vec2(sin(flow),cos(flow));
+     p.xy-=tail*(.24*twist+vec2(.12,.50*tail));
+     float front=max(0.,p.z);
+     float d=length(vec3(p.xy,front));
+     if(d>1.75)continue;
+     // Two scales of curling advection pull hot patches off the leading
+     // surface into narrower, broken streamers as the projectile travels.
+     vec3 q=p*vec3(2.7,2.7,1.18);
+     q.xy+=twist*(.26+.43*tail);
+     q.z+=clock*10.;
+     float a=sampleField(q*.68);
+     float b=sampleField(q*1.73+vec3(1.5*a,-2.*a,.4*a));
+     float c=sampleField(q*4.3+1.36*b);
+     float eddy=(a-.5)*.60+(b-.5)*.35+(c-.5)*.20;
+     float radius=length(p);
+     float shell=1.035-radius+eddy*.81;
+     float wakeShape=.91-d-tail*.90+eddy*(1.15+.43*tail);
+     wakeShape-=.35*smoothstep(.78,1.,tail)+front*.42;
+     float density=max(shell,wakeShape);
+     float ridge=1.-smoothstep(0.,.12,abs(eddy+shell*.12));
+     float strands=smoothstep(.04,.38,density)*ridge;
+     float source=max(0.,1.-radius*.99+eddy*.49);
+     core=max(core,source);
+     heat+=(max(0.,density)*(1.15-.85*tail)+strands*.23)*stepLen;
+     mass+=smoothstep(-.07,.34,density)*stepLen;
     }
-    float alpha=opacity*(1.-exp(-3.95*mass));
+    float alpha=opacity*(1.-exp(-mass*3.65));
     if(alpha<.004)discard;
-    gl_FragColor=vec4(spectrum(temp),alpha);
-   }`
+    float energy=.79*(1.-exp(-1.47*heat))+.48*core;
+    gl_FragColor=vec4(spectrum(energy),alpha);
+    #include <colorspace_fragment>
+   }
+   `
  })
  const mesh=new T.Mesh(new T.BoxGeometry(),material)
  mesh.frustumCulled=false
@@ -90,69 +102,114 @@ function halo(){
  return new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(canvas),transparent:true,
   blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}))
 }
+// A single dynamic draw for all hot streaks. Each strip has a white tip
+// and a tapering orange tail; the direction is in the launch frame.
+function embers(){
+ const n=76,geo=new T.BufferGeometry()
+ const xyz=new T.BufferAttribute(new Float32Array(n*12),3)
+ const rgb=new T.BufferAttribute(new Float32Array(n*12),3)
+ const indices=[]
+ for(let i=0;i<n;i++){
+  const j=i*4
+  indices.push(j,j+1,j+2,j,j+2,j+3)
+ }
+ geo.setAttribute('position',xyz);geo.setAttribute('color',rgb);geo.setIndex(indices)
+ const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,
+   blending:T.AdditiveBlending,depthWrite:false,transparent:true,toneMapped:false}))
+ mesh.material.forceSinglePass=true
+ mesh.frustumCulled=false;mesh.renderOrder=4
+ function write(age,radius,travel,fade){
+  const ramp=T.MathUtils.smoothstep(age,0,.14)
+  mesh.material.opacity=fade*ramp
+  for(let i=0;i<n;i++){
+   const f=(i*.618034+age*(1.42+.44*Math.sin(i)))%1
+   const heat=Math.sin(Math.PI*f)**2
+   const twist=i*2.39996+.77*f
+   const d=radius*(.44+f*(1.5+.71*Math.cos(17*i)))
+   const x=Math.cos(twist)*d,y=Math.sin(twist)*d+.08*f*f
+   const z=-Math.min(.88,travel*.95)*f
+   const len=(.026+.076*heat)*(.64+.34*Math.sin(i*11))*ramp
+   const w=.0028*heat
+   const dx=Math.sin(twist)*w,dy=Math.cos(twist)*w
+   const j=i*4
+   xyz.setXYZ(j,x,y,z)
+   xyz.setXYZ(j+1,x+dx,y+dy,z-.12*len)
+   xyz.setXYZ(j+2,x*1.14,y*1.14+.01*f,z-len)
+   xyz.setXYZ(j+3,x-dx,y-dy,z-.12*len)
+   rgb.setXYZ(j,1,.96,.38)
+   rgb.setXYZ(j+1,1,.34,.024)
+   rgb.setXYZ(j+2,.4,.006,0)
+   rgb.setXYZ(j+3,1,.23,.01)
+  }
+  xyz.needsUpdate=rgb.needsUpdate=true
+ }
+ return {mesh,write}
+}
+
 export function projectile(scene){
  const group=new T.Group(),orb=flame(),glow=halo(),flash=glow.clone()
  flash.material=glow.material.clone()
- const light=new T.PointLight(0xff6b19,0,1.45),muzzle=new T.PointLight(0xff801b,0,.43)
- const geo=new T.BufferGeometry(),count=86
- const vertices=new T.BufferAttribute(new Float32Array(count*6),3)
- const colors=new T.BufferAttribute(new Float32Array(count*6),3)
- geo.setAttribute('position',vertices)
- geo.setAttribute('color',colors)
- const sparks=new T.LineSegments(geo,new T.LineBasicMaterial({
-  vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false
+ const light=new T.PointLight(0xff7117,0,1.62),muzzle=new T.PointLight(0xff7215,0,.55)
+ const {mesh:sparks,write}=embers()
+ const pool=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
+  map:glow.material.map,depthWrite:false,transparent:true,toneMapped:false,
+  blending:T.AdditiveBlending
  }))
- sparks.frustumCulled=false
- sparks.renderOrder=4
- scene.add(group,muzzle,flash)
+ pool.rotation.x=-Math.PI/2
+ scene.add(group,muzzle,flash,pool)
  group.add(orb,glow,light,sparks)
  function hide(){
-  group.visible=sparks.visible=flash.visible=false
+  group.visible=sparks.visible=flash.visible=pool.visible=false
   light.intensity=muzzle.intensity=0
  }
  hide()
  const smooth=T.MathUtils.smoothstep
+ const launches=new WeakMap()
  function update(t,actor,gear){
-  if(!actor?.claw.visible||gear.right!=='claw'||t<.33||t>=1.55){hide();return}
+  if(!actor?.claw.visible||gear.right!=='claw'||t<release-.225||t>=fireEnd){hide();return}
   const age=Math.max(0,t-release)
-  if(age>0)actor.pose(sample('fire',release,gear),gear)
-  const origin=actor.mouth(),dir=actor.breath().normalize()
-  if(age>0)actor.pose(sample('fire',t,gear),gear)
-  const charge=smooth(t,.33,release),spread=smooth(age,0,.11)
-  const fade=1-smooth(age,.51,.74)
-  const pulse=1+.034*Math.sin(41*t)+.023*Math.sin(67*t)
-  const size=(.009+.046*charge+.068*spread)*pulse*(.72+.28*fade)
-  const travel=.012+.039*charge+age*(1.44+.40*age)
-  const tail=Math.min(.52,Math.max(0,travel-size)*.93)
-  group.visible=sparks.visible=flash.visible=true
+  // Light inside the moving jaw, but no detached projectile on the wind-up.
+  const heat=smooth(t,release-.225,release)*(1-smooth(age,.01,.205))
+  const flashPeak=smooth(age,0,.034)*(1-smooth(age,.034,.135))
+  const mouth=actor.mouth(),axis=actor.breath().normalize()
+  flash.visible=true
+  muzzle.position.copy(mouth).addScaledVector(axis,-.028+.048*flashPeak)
+  muzzle.intensity=.018*heat+.18*flashPeak
+  flash.position.copy(muzzle.position)
+  flash.material.opacity=.76*heat+.21*flashPeak
+  flash.scale.setScalar(.126*heat+.37*flashPeak)
+  if(t<release){
+   group.visible=sparks.visible=pool.visible=false
+   light.intensity=0
+   return
+  }
+  // The rig stays in stage coordinates and the clip is deterministic.
+  // Solve the launch transform once, even if the first frame is mid-flight.
+  if(!launches.has(actor)){
+   actor.pose(sample('fire',release,gear),gear)
+   launches.set(actor,{origin:actor.mouth(),dir:actor.breath().normalize()})
+   actor.pose(sample('fire',t,gear),gear)
+  }
+  const {origin,dir}=launches.get(actor)
+  const spread=smooth(age,0,.155)
+  const fade=1-smooth(age,.53,fireEnd-release)
+  const size=(.024+.116*spread)*(1+.018*Math.sin(58*age))*(.69+.31*fade)
+  const travel=.009+age*(1.5+age*.82)
+  const tail=Math.min(.77,Math.max(0,travel-size)*1.11)
+  group.visible=sparks.visible=pool.visible=true
   group.position.copy(origin).addScaledVector(dir,travel)
   group.quaternion.setFromUnitVectors(V(0,0,1),dir)
   orb.scale.setScalar(size)
   const u=orb.material.uniforms
-  u.clock.value=t;u.wake.value=tail/size;u.opacity.value=fade*smooth(charge,0,.18)
-  glow.scale.setScalar(size*5.1);glow.material.opacity=charge*.94*fade
-  light.intensity=.087*charge*fade*pulse*(1+spread*2.1)
-  const bloom=charge*(1-smooth(age,0,.19))
-  muzzle.position.copy(actor.mouth()).addScaledVector(actor.breath(),.024)
-  muzzle.intensity=.044*bloom*pulse
-  flash.position.copy(muzzle.position)
-  flash.material.opacity=bloom*.62
-  flash.scale.setScalar(.07+.14*bloom+.15*spread)
-  for(let i=0;i<count;i++){
-   const life=(i*.618034+t*(1.6+.32*Math.sin(i)))%1
-   const angle=i*2.4+life*.48
-   const hot=Math.sin(Math.PI*life)**2
-   const rad=size*(age>0?.51+life*(.95+.55*Math.sin(33*i)):1.78-1.62*life)
-   const z=age>0?-life*Math.min(.85,travel*1.08):size*Math.sin(i*41)
-   const x=Math.cos(angle)*rad,y=Math.sin(angle)*rad+age*life*.15
-   const j=i*2
-   vertices.setXYZ(j,x,y,z)
-   vertices.setXYZ(j+1,x*1.04,y*1.04,z-(.009+.055*spread)*hot)
-   colors.setXYZ(j,hot,hot*(i%3?.32:.68),hot*.065)
-   colors.setXYZ(j+1,0,0,0)
-  }
-  vertices.needsUpdate=colors.needsUpdate=true
-  sparks.material.opacity=charge*fade*.91
+  u.clock.value=age;u.wake.value=tail/size;u.opacity.value=fade
+  glow.scale.setScalar(size*4.7)
+  glow.material.opacity=.68*fade
+  light.intensity=(.045+.47*spread)*fade
+  pool.position.copy(group.position).addScaledVector(dir,-tail*.39)
+  pool.position.y=-.005
+  pool.scale.set(.98,1.38+tail,1)
+  pool.material.opacity=.24*fade*spread
+  write(age,size,travel,fade)
  }
- return {group,sparks,update,hide}
+ return {group,sparks,flash,pool,update,hide}
 }

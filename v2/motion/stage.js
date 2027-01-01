@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {rig,V} from './rig.js'
-import {linkedPose,enabled,summonFrame,summonSeconds,contact} from './moves.js'
+import {linkedPose,enabled,summonFrame,summonSeconds,contact,release} from './moves.js'
 import {makeCard,localDeck} from './cards.js'
 import {projectile} from './effects.js'
 
@@ -44,7 +44,22 @@ export function stage(canvas){
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
   camera.aspect=w/h;camera.updateProjectionMatrix()
  }
- let framing=0
+ let framing=0,follow=null
+ function trackShot(t){
+  if(!follow)return
+  const ease=T.MathUtils.smoothstep
+  const reach=ease(t,.70,release+.06)*(1-ease(t,1.91,2.58))
+  const pan=ease(t,1.19,release+.52)*(1-ease(t,2.03,2.68))
+  const z=.20*reach+.53*pan
+  const y=-.06*ease(t,.34,.60)*(1-ease(t,.6,.98))
+  const ratio=1+(Math.max(1.35,2.28/camera.aspect)/Math.max(1.19,1.06/camera.aspect)-1)*(.24*reach+.76*pan)
+  const offset=camera.position.clone().sub(controls.target).multiplyScalar(ratio/follow.ratio)
+  controls.target.y+=y-follow.y
+  controls.target.z+=z-follow.z
+  camera.position.copy(controls.target).add(offset)
+  follow={ratio,y,z}
+  controls.update()
+ }
  function zoomForDrop(t){
   const u=T.MathUtils.smoothstep(t,2.67,3.37)*(1-T.MathUtils.smoothstep(t,contact,summonSeconds))
   const finish=T.MathUtils.smoothstep(t,contact+.02,summonSeconds)
@@ -78,9 +93,10 @@ export function stage(canvas){
   const start=new T.Spherical().setFromVector3(camera.position.clone().sub(from))
   travel=null
   const scan=action==='scan',jump=action==='jump',fire=action==='fire'
-  const slash=action==='slash',width=scan?.72:fire?2.0:jump?1.38:slash?2.03:1.26
-  const d=Math.max(scan?.79:jump?1.98:slash?1.52:1.29,width/camera.aspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
-  controls.target.set(0,scan?.671:jump?.79:slash?.59:.50,fire?.68:slash?.20:.115)
+  const slash=action==='slash',width=scan?.72:fire?1.06:jump?1.38:slash?2.03:1.26
+  const d=Math.max(scan?.79:fire?1.19:jump?1.98:slash?1.52:1.29,width/camera.aspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
+  controls.target.set(0,scan?.671:jump?.79:slash?.59:.50,fire?.145:slash?.20:.115)
+  follow=fire?{ratio:1,y:0,z:0}:null
   framing=scan?{target:.671,factor:1}:null
   const a=angle*Math.PI/180
   const aim=V(Math.sin(a)*d,.105*d,Math.cos(a)*d)
@@ -92,7 +108,7 @@ export function stage(canvas){
   camera.position.copy(aim).add(controls.target)
   controls.update()
  }
- function release(root){
+ function disposeTree(root){
   const garbage=new Set()
   root.traverse(o=>{
    if(o.geometry)garbage.add(o.geometry)
@@ -112,14 +128,15 @@ export function stage(canvas){
   if([...json.buffers,...json.images||[]].some(e=>e.uri))throw Error('仅支持贴图内嵌的 GLB')
   const data=await new GLTFLoader().parseAsync(buf,'')
   let next
-  try{next=rig(data,makeCard());next.deck=localDeck(renderer,scene,next)}catch(e){data.scenes.forEach(release);throw e}
-  if(actor){scene.remove(actor.root);release(actor.root)}
+  try{next=rig(data,makeCard());next.deck=localDeck(renderer,scene,next)}catch(e){data.scenes.forEach(disposeTree);throw e}
+  if(actor){scene.remove(actor.root);disposeTree(actor.root)}
   actor=next;scene.add(actor.root);fx.hide()
   frame()
   return actor
  }
  function draw(move,time,gear,pending,previous){
   easeView(time)
+  if(move==='fire')trackShot(time)
   if(actor){
     if(move==='scan'){
      const {pose,shown}=summonFrame(time,gear,pending)
