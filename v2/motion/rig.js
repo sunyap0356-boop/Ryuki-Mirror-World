@@ -130,7 +130,7 @@ export function rig(gltf,card=new T.Group()){
    const {s,thigh,shin,foot,pad}=l
    const origin=thigh.getWorldPosition(V())
    const lenA=shin.restOffset.length(),lenB=foot.restOffset.length()
-   const heel=s<0?point(-145,54+p.stepLift,-130-p.backStep):point(145,54,80)
+   const heel=s<0?point(-145+p.rightX,54+p.stepLift,-130-p.backStep):point(145+p.leftX,54+p.leftY,80)
    const swing=s<0?p.kick:0
    if(s>0&&p.pivot){
      // Solve the ankle around the loaded sole instead of pinning the
@@ -164,13 +164,14 @@ export function rig(gltf,card=new T.Group()){
    const sagittal=angle=>V(-.11,-Math.cos(angle),Math.sin(angle)).normalize()
    swingTo(a,sagittal(p.lift),swing)
    swingTo(b,sagittal(p.lift-p.bend-.58*Math.sin(Math.PI*swing)),swing)
-   if(p.air>0){
+   if(p.air>0&&!swing){
      a.lerp(V(s*.25,-.65,s<0?.71:.36),p.air).normalize()
      b.lerp(V(s*.08,-.63,s<0?-.46:-.92),p.air).normalize()
    }
-   const qa=align(shin.restOffset,a),qb=align(foot.restOffset,b)
+   const side=rot(0,s<0?p.side:0,0)
+   const qa=side.clone().multiply(align(shin.restOffset,a)),qb=side.clone().multiply(align(foot.restOffset,b))
    rotBone(thigh,qa);rotBone(shin,qb);rotBone(pad,qa.clone().slerp(qb,.47))
-   rotBone(foot,rot(push+p.toe*swing+.55*p.air,-s*.14*(1-swing)+(s>0?p.pivot:0),0))
+   rotBone(foot,rot(push+p.toe*swing+.55*p.air*(1-swing),-s*.14*(1-swing)+(s>0?p.pivot:p.side),0))
  }
  function pose(p,gear){
    sl.visible=sr.visible=gear.shields
@@ -185,7 +186,7 @@ export function rig(gltf,card=new T.Group()){
    hip.position.copy(point(p.x+5,p.y,p.z))
    rotBone(hip,rot(.025,p.hips,p.bank*.5))
    rotBone(chest,rot(p.lean,p.yaw,p.bank))
-   rotBone(head,rot(p.nod,p.gaze,-p.bank*.18))
+   rotBone(head,rot(p.nod,p.gaze,p.headTilt-p.bank*.18))
    for(const l of limbs){
      legs(l,p)
      const {s,upper,fore,hand}=l
@@ -268,6 +269,13 @@ export function rig(gltf,card=new T.Group()){
      }
      if(key==='shields'){descend(sl,1);descend(sr,-1)}
      else descend(key==='saber'?sword:claw,-1)
+   }
+   if(p.spin){
+     // Transport the solved pose around the planted forefoot in root space.
+     const axis=point(145,54,80).add(pivotAtRest)
+     const q=rot(0,p.spin,0)
+     hip.position.sub(axis).applyQuaternion(q).add(axis)
+     hip.quaternion.premultiply(q)
    }
    root.updateMatrixWorld(true)
  }

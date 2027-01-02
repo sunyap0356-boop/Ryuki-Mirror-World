@@ -4,7 +4,7 @@ import {moves,summon,enabled,summonSeconds,dropStart,contact,recovery} from './m
 
 const $=id=>document.getElementById(id)
 const names={saber:'龙军刀',shields:'双肩盾',claw:'龙爪'}
-const angles={scan:-12,combo:-56,slash:-33,jump:-62,block:-29,fire:-68}
+const angles={scan:-12,fly:-63,parry:-16,evadeL:0,evadeR:0,counter:-61,dash:-69,combo:-57,hook:-57,sweep:-56,slash:-33,jump:-62,block:-29,fire:-68}
 const steps=[[.35,'伸手开盖'],[.61,'打开龙召机'],[1.07,'腰带取卡'],[1.8,'亮卡'],[2.19,'对准卡槽'],[2.44,'插卡'],[2.75,'推盖'],[dropStart,'收势'],[contact,'装备降临'],[4.05,'接住装备'],[Infinity,'站稳']]
 let view,gear=summon({},''),pending='',move='',t=0,running=false,busy=false
 let queued='',previous=null
@@ -22,13 +22,19 @@ function size(){
  view.resize(w,h,Math.min(devicePixelRatio,1.8,Math.sqrt(1550000/(w*h))))
  frame()
 }
+function phaseName(){
+ const m=moves[move]
+ if(!m.beats)return m.name
+ const i=m.beats.filter(end=>t>=end).length
+ return i===3?m.phase[i]:((i+1)+'/3 · '+m.phase[i])
+}
 function timeline(){
  $("face").hidden=!pending||t<.94||t>=2.69
  $('seek').value=length()?1000*t/length():0
  $('duration').textContent=t.toFixed(2)+' s'
  $('time').textContent=length()?(t/length()*100).toFixed(0)+'%':''
  $('status').textContent=busy?'正在读取…':!ready()?'等待导入':pending?steps.find(([end])=>t<end)[1]:
-    move?moves[move].name:gear.shields||gear.right!=='none'?'已装备':'空手架势'
+    move?phaseName():gear.shields||gear.right!=='none'?'已装备':'空手架势'
 }
 function sync(){
  for(const k in names){
@@ -36,7 +42,11 @@ function sync(){
    $(k).setAttribute('aria-pressed',String(active(k)))
    $(k).dataset.pending=String(pending===k)
  }
- for(const k in moves)$(k).disabled=!ready()||!!pending||!enabled(k,gear)
+ for(const k in moves){
+   const locked=!enabled(k,gear)
+   $(k).hidden=Boolean(view?.actor)&&locked
+   $(k).disabled=!ready()||!!pending||locked
+ }
  $('track').textContent=pending?'召唤 · '+names[pending]:moves[move]?.name||'待机'
  if(queued)$('track').textContent+=' → '+moves[queued].name
  $('gear').textContent=pending?'召唤中 · '+names[pending]:Object.keys(names).filter(active).map(k=>names[k]).join(' + ')||'空手'
@@ -65,7 +75,9 @@ for(const [k,m] of Object.entries(moves)){
  const el=document.createElement('button')
  el.id=k;el.textContent=m.name
  const label=document.createElement('span')
- label.textContent=m.requires;el.append(label)
+ const number={dash:1,fly:2,parry:3,evadeL:5,evadeR:5,counter:14}[k]
+ label.textContent=number?'#'+number+' · '+m.requires:m.requires
+ el.append(label)
  el.onclick=()=>{
   if(!ready()||pending||!enabled(k,gear))return
   if(running&&moves[move]){

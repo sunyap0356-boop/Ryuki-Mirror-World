@@ -2,7 +2,7 @@
 // adding it to the repository. No downloads or writes are needed.
 import {strict as assert} from 'node:assert'
 import fs from 'node:fs'
-import {Quaternion,Vector3} from 'three'
+import {Quaternion,Vector3,Box3,Triangle} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {rig} from './rig.js'
 import {release,fireEnd,moves,sample,linkedPose,enabled,recovery,fadeTime,summonFrame,contact,summonSeconds} from './moves.js'
@@ -114,16 +114,47 @@ async function run(){
  console.log('Crouch, support, elbow range, forward drive and launch timing passed')
  // Inspect world positions on the fully assembled rig. Local keys alone
  // cannot detect a reversed swing or a wrist overtaking the shoulder.
+ // Conservative clearance check in helmet space. Test whole triangles
+ // against the measured helmet box, not only a wrist joint or fingertip.
+ const neck=actor.bones[2]
+ const toHead=neck.matrixWorld.clone().invert()
+ const helmetBox=new Box3(),point=new Vector3(),tri=new Triangle()
+ actor.root.getObjectByName('Helmet').traverse(o=>{
+   if(!o.isMesh)return
+   const m=toHead.clone().multiply(o.matrixWorld)
+   const a=o.geometry.attributes.position
+   for(let i=0;i<a.count;i++)helmetBox.expandByPoint(point.fromBufferAttribute(a,i).applyMatrix4(m))
+ })
+ assert(!helmetBox.isEmpty())
+ const arms=new Set(actor.limbs.flatMap(l=>[l.upper,l.fore,l.hand]).map(b=>b.indexInRig))
+ const skin=actor.mesh.geometry.attributes.skinIndex
+ const idx=actor.mesh.geometry.index.array,faces=[]
+ for(let i=0;i<idx.length;i+=3){
+   const a=idx[i],b=idx[i+1],c=idx[i+2]
+   if([a,b,c].some(j=>arms.has(skin.getX(j))))faces.push(a,b,c)
+ }
+ const ids=[...new Set(faces)],points=[]
+ for(const i of ids)points[i]=new Vector3()
+ assert(ids.length>0)
+ function checkClearance(move,t){
+   toHead.copy(neck.matrixWorld).invert().multiply(actor.mesh.matrixWorld)
+   for(const i of ids)actor.mesh.getVertexPosition(i,points[i]).applyMatrix4(toHead)
+   for(let i=0;i<faces.length;i+=3){
+     tri.set(points[faces[i]],points[faces[i+1]],points[faces[i+2]])
+     if(helmetBox.intersectsTriangle(tri))assert.fail(move+' arm entered helmet box at '+t)
+   }
+ }
  function motionFrames(move,gear){
   const frames=[]
   for(let i=0;i<=Math.floor(moves[move].time*120);i++){
    const t=i/120,pose=sample(move,t,gear)
    actor.pose(pose,gear)
+   if(['combo','hook','sweep','fly'].includes(move))checkClearance(move,t)
    const shoulder=position(right.upper),elbow=position(right.fore),hand=position(right.hand)
    const angle=shoulder.clone().sub(elbow).angleTo(hand.clone().sub(elbow))*180/Math.PI
    const sole=actor.mesh.localToWorld(actor.mesh.getVertexPosition(174,new Vector3()))
    const knuckles=right.hand.localToWorld(new Vector3(-.032,-.054,.009))
-   frames.push({t,sole,knuckles,hip:position(actor.bones[0]),shoulder,hand,angle,brace:pose.brace,
+   frames.push({look:new Vector3(0,0,1).applyQuaternion(actor.bones[2].getWorldQuaternion(new Quaternion())),jab:position(left.hand),t,sole,knuckles,hip:position(actor.bones[0]),shoulder,hand,angle,brace:pose.brace,
     foot:position(right.foot),support:position(left.foot),tip:actor.sword.localToWorld(tip.clone())})
   }
   return frames
@@ -146,7 +177,26 @@ async function run(){
   }
   return time
  }
- const combo=motionFrames('combo',empty)
+ const hook=motionFrames('hook',empty),chain=motionFrames('combo',empty)
+ assert(chain[37].jab.z>.36&&chain[102].hand.z>.39,'Missing lead punches')
+ for(const [frames,at] of [[hook,0],[chain,111]]){
+   assert(frames.every(f=>f.sole.distanceTo(frames[0].sole)<.0005),'Spin pivot moved')
+   assert(frames[at+96].foot.y>.75&&frames[at+96].foot.z>.58,'Low kick')
+   assert(frames[at+91].foot.x>.32&&frames[at+109].foot.x<-.08,'No lateral sweep')
+   assert(frames.at(-1).foot.distanceTo(frames[0].foot)<.0005,'Rear foot did not land')
+ }
+ const fly=motionFrames('fly',empty)
+ assert(fly[117].foot.y>.76&&fly[117].support.y>.25&&fly[183].support.distanceTo(front)<.0005)
+ const guard=motionFrames('parry',empty)
+ assert(guard[48].jab.x<-.1&&guard[66].hip.z<guard[48].hip.z-.04)
+ assert(motionFrames('evadeL',empty)[48].hip.x>.16&&motionFrames('evadeR',empty)[48].hip.x<-.16)
+ const counter=motionFrames('counter',empty),dash=motionFrames('dash',empty)
+ assert(counter[50].hip.z<-.13&&counter[119].hand.z>.43)
+ assert(dash[32].hip.y<.39&&dash[76].hand.z>.43)
+ console.log('Helmet clearance, high kicks, footwork and rush passed')
+ const full=motionFrames('sweep',empty)
+ assert(full[37].jab.z>.36&&full[84].jab.z<.26,'Jab must extend and retract')
+ const combo=full.slice(48).map(f=>({...f,t:f.t-.4}))
  const punch=combo.filter(f=>f.t<.51)
  assert(punch.every(f=>f.angle>35&&f.angle<176),'Punch elbow folded or locked')
  assert(fastest(punch,'hip')<fastest(punch,'shoulder'))
@@ -154,20 +204,27 @@ async function run(){
  assert(combo[54].hand.z>.39&&combo[84].hand.z<.16,'Cross did not return before kick')
  // Test the skinned forefoot. The ankle must turn around the shoe's
  // contact point during the kick, then return to its initial position.
- assert(combo.every(f=>f.sole.distanceTo(combo[0].sole)<.0005),'Support shoe slid')
+ assert(full.every(f=>f.sole.distanceTo(combo[0].sole)<.0005),'Support shoe slid')
  assert(combo[145].support.distanceTo(front)>.02,'Heel did not turn')
  assert(combo.at(-1).support.distanceTo(front)<.0005,'Heel did not reset')
  const contactWindow=combo.slice(48,61).map(f=>f.knuckles.y)
  assert(Math.max(...contactWindow)-Math.min(...contactWindow)<.012,'Punch dropped at extension')
- assert(fastest(combo,'foot')<1.21,'Rechambering faster than the kick')
- assert(combo[145].foot.y>.58&&combo[145].foot.z>.48)
+ // A full turn through the rear hemisphere followed by a high lateral sweep.
+ assert(combo[145].look.z<-.7&&combo[187].look.z>.9,'Head must spot the target before contact')
+ assert(combo[175].foot.x>.4&&combo[199].foot.x<-.18)
+ assert(combo[187].foot.y>.58&&combo[187].foot.z>.61)
+ assert(combo.at(-1).foot.distanceTo(full[0].foot)<.0005,'Kicking foot did not land')
  const saber={right:'saber',shields:false}
  const cut=motionFrames('slash',saber),jump=motionFrames('jump',saber)
- assert(fastest(cut,'hand')<fastest(cut,'tip'))
+ assert(fastest(cut.slice(0,97),'hand')<fastest(cut.slice(0,97),'tip'))
  assert(cut[54].tip.y>1&&cut[100].tip.y<.4)
- // Compare the tip where the outgoing and recovery paths cross the midline.
- const centre=frames=>frames.reduce((best,f)=>Math.abs(f.tip.x)<Math.abs(best.tip.x)?f:best)
- assert(centre(cut.slice(60,96)).tip.y-centre(cut.slice(115,155)).tip.y>.16,'Blade retraced the cut')
+ // Return sweep crosses the centre in the opposite direction at chest height.
+ assert(cut[132].tip.x>.38&&cut[156].tip.x<-.48)
+ for(let i=133;i<=156;i++){
+   assert(cut[i].tip.x<cut[i-1].tip.x&&Math.abs(cut[i].tip.y-.73)<.09)
+ }
+ assert(cut[216].tip.y>1.3&&cut[276].tip.y<.4&&cut[276].tip.z>.88)
+ for(let i=252;i<=276;i++)assert(cut[i].tip.y<cut[i-1].tip.y&&Math.abs(cut[i].tip.x)<.13)
  for(let i=62;i<=96;i++){
   assert(cut[i].tip.x>cut[i-1].tip.x&&cut[i].tip.y<cut[i-1].tip.y,'Blade reversed mid-cut')
  }
@@ -179,7 +236,7 @@ async function run(){
   assert(block[110].hand.z<block[82].hand.z-.06&&block[116].hip.y<block[82].hip.y-.014)
   assert(block.every(f=>f.support.distanceTo(front)<.0005))
  }
- console.log('Cross, kick, diagonal cut, jump and all three guards passed')
+ console.log('Jab, cross, spin kick, triple cut, jump and all three guards passed')
  const targets={saber:[actor.sword],shields:[actor.sl,actor.sr],claw:[actor.claw]}
  for(const [key,nodes] of Object.entries(targets)){
   const position=o=>o.getWorldPosition(new Vector3())

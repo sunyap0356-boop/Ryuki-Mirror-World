@@ -10,7 +10,7 @@ assert.deepEqual(summon(shields,'shields'),empty)
 assert.deepEqual(summon(claw,'saber'),both)
 assert.deepEqual(summon(both,'saber'),shields)
 const combinations=[
- [empty,['combo']], [saber,['slash','jump']], [shields,['block']],
+ [empty,['combo','hook','sweep','dash','fly','parry','evadeL','evadeR','counter']], [saber,['slash','jump']], [shields,['block']],
  [both,['slash','jump','block']], [claw,['block','fire']], [summon(claw,'shields'),['fire']]
 ]
 function finite(values){
@@ -42,7 +42,7 @@ for(let i=0;i<=480;i++){
 }
 assert.equal(scanPose(0,empty).scan.open,0)
 assert.equal(scanPose(scanSeconds,empty).scan.open,0)
-console.log('6 loadouts, 5 tracks and card timing passed')
+console.log('6 loadouts, 13 tracks and card timing passed')
 
 import {summonFrame,summonSeconds,dropStart,contact} from './moves.js'
 for(const [gear] of combinations){

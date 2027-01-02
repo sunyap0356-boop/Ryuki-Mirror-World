@@ -1,14 +1,23 @@
 // World-space direction keys. Frames are evaluated from absolute time for scrubbing.
 export const moves={
- combo:{name:'直拳接前踢',time:1.98,requires:'空手',phase:['架势','直拳','收拳','提膝','前踢','落脚']},
- slash:{name:'斜斩',time:1.45,requires:'龙军刀',phase:['架势','引刀','斜斩','收势']},
+ combo:{name:'拳踢三连',time:2.291,requires:'空手',phase:['左刺拳','右直拳','转身高踢','落脚'],beats:[.55,1.11,1.976]},
+ hook:{name:'转身高踢',time:1.37,requires:'空手',phase:['转身','提膝','高扫','落脚'],beats:[.395,.663,.982]},
+ sweep:{name:'横扫三连',time:2.72,requires:'空手',phase:['左刺拳','右直拳','转身回旋踢','落脚'],beats:[.55,1.11,2.32]},
+ dash:{name:'极速瞬身突袭',time:1.25,requires:'空手',phase:['压低蓄力','残影突进','近身重拳','收势'],beats:[.30,.53,.843]},
+ fly:{name:'凌空飞踢',time:2.067,requires:'空手',phase:['蹬地','腾空','飞踢','落地'],beats:[.48,.843,1.315]},
+ parry:{name:'反手格挡',time:1.16,requires:'空手',phase:['侧身','横臂','卸力','收势'],beats:[.24,.47,.784]},
+ evadeL:{name:'左闪避',time:1.03,requires:'空手'},
+ evadeR:{name:'右闪避',time:1.03,requires:'空手'},
+ counter:{name:'后撤蓄力重击',time:1.59,requires:'空手',phase:['后撤','蓄力','重拳','收势'],beats:[.321,.703,1.129]},
+ slash:{name:'龙刀三连',time:3.02,requires:'龙军刀',phase:['斜斩','反手横斩','正面下劈','收势'],beats:[.88,1.54,2.44]},
  jump:{name:'跃起下劈',time:2.067,requires:'龙军刀',phase:['架势','下蹲','起跳','举刀','下劈','落地','收势']},
  block:{name:'格挡',time:1.55,requires:'双盾',phase:['架势','举盾','格挡','卸力','收势']},
  fire:{name:'火球',time:2.75,requires:'龙爪',phase:['下蹲','起身','前倾推掌','喷射','后坐','收势']}
 }
 export function enabled(move,gear){
  switch(move){
-  case 'combo':return gear.right==='none'&&!gear.shields
+  case 'fly':case 'parry':case 'evadeL':case 'evadeR':case 'counter':
+  case 'hook':case 'sweep':case 'dash':case 'combo':return gear.right==='none'&&!gear.shields
   case 'slash':case 'jump':return gear.right==='saber'
   case 'block':return gear.shields
   case 'fire':return gear.right==='claw'
@@ -44,10 +53,239 @@ function turn(a,b,k){
  const l=Math.sin((1-k)*angle)/(u*sin),r=Math.sin(k*angle)/(v*sin)
  return a.map((x,i)=>l*x+r*b[i])
 }
+// Distance in standing heights. The tracking camera catches the landing
+// eight grid cells ahead, leaving subsequent attacks on the same mark.
+export const dashDistance=t=>1.25*ease5((t-.30)/.30)
+function flyingKick(t,rest){
+ const {hold}=timing(t)
+ const p={...rest}
+ const squat=hold(0,.303,.273,.651),land=hold(1.227,1.49,1.46,2.056)
+ const flight=hold(.36,.822,1.107,1.481)
+ const thrust=hold(.691,.987,1.012,1.326)
+ p.y=jumpHeight(t)
+ p.air=flight
+ p.z+=-37*squat+85*flight+43*land
+ p.x+=33*flight
+ p.kick=hold(.39,.807,1.118,1.467)
+ p.lift+=1.51*hold(.313,.791,1.15,1.512)
+ p.bend+=.89*flight-1.84*thrust
+ p.toe=-.66*thrust
+ p.lean+=.35*squat-.35*flight-.18*thrust+.29*land
+ p.yaw+=.88*flight
+ p.hips+=.52*flight
+ p.nod+=.09*squat+.13*thrust+.091*land
+ p.bank-=.089*flight
+ const swing=hold(.016,.299,.261,.674)
+ p.right=[turn(turn(rest.right[0],[-.67,-.58,-.42],swing),[-.88,-.295,-.315],flight),
+          turn(turn(rest.right[1],[-.12,-.76,.62],swing),[-.52,.29,.82],flight)]
+ p.left=[turn(rest.left[0],[.58,-.42,.71],flight),turn(rest.left[1],[-.378,.795,.458],flight)]
+ return p
+}
+function parry(t,rest){
+ const {hold}=timing(t)
+ const p={...rest}
+ const set=hold(0,.334,.69,1.156),check=hold(.163,.49,.61,1.121)
+ const give=hold(.398,.589,.569,.844)
+ p.x+=-32*set-28*give
+ p.z+=24*set-57*give
+ p.y-=51*set+19*give
+ p.hips-=.21*set
+ p.yaw-=.57*set+.164*give
+ p.lean+=.114*set-.183*give
+ p.bank+=.114*set
+ p.nod+=.077*give
+ // Sweep the leading forearm in front of the visor, keeping the rear fist high.
+ p.left=[turn(rest.left[0],[-.35,-.39,.846],set),
+         turn(turn(rest.left[1],[-.52,.77,.38],set),[-.89,.434,.04],check)]
+ p.right=[turn(rest.right[0],[-.19,-.76,.6],set),turn(rest.right[1],[.55,.81,.22],set)]
+ return p
+}
+function sidestep(t,rest,s){
+ const {hold}=timing(t)
+ const p={...rest}
+ const dip=hold(0,.215,.527,1.011)
+ const dodge=hold(.053,.426,.435,1.006)
+ const out=hold(.033,.327,.639,.967)
+ const follow=hold(.279,.52,.464,.713)
+ const lift=hold(.007,.159,.171,.357)+hold(.605,.768,.802,.986)
+ const trailing=hold(.237,.375,.376,.535)+hold(.494,.572,.585,.748)
+ p.leftX=s*(s>0?211*out:135*follow)
+ p.rightX=s*(s<0?211*out:135*follow)
+ p.leftY=51*(s>0?lift:trailing)
+ p.stepLift=51*(s<0?lift:trailing)
+ p.x+=s*185*dodge
+ p.y-=84*dip
+ p.lean+=.184*dip
+ p.bank-=s*.385*hold(0,.285,.419,.869)
+ p.yaw+=s*.414*dodge
+ p.hips+=s*.224*dodge
+ p.gaze-=s*.18*dodge
+ p.z-=28*dip
+ p.right=[turn(rest.right[0],[-.49,-.62,.61],dip),turn(rest.right[1],[.52,.81,.23],dip)]
+ p.left=[turn(rest.left[0],[.44,-.56,.69],dip),turn(rest.left[1],[-.68,.72,.14],dip)]
+ return p
+}
+function counter(t,rest){
+ const {hold}=timing(t)
+ const p={...rest}
+ const retreat=hold(.031,.498,.561,.996),wind=hold(.125,.597,.589,.931)
+ const strike=hold(.603,.977,.998,1.577),fist=hold(.656,1.012,1.038,1.512)
+ p.backStep=158*hold(.03,.345,.54,.887)
+ p.stepLift=49*hold(.01,.17,.19,.381)+47*hold(.51,.661,.682,.911)
+ p.z+=-158*retreat+98*strike
+ p.y-=82*retreat+25*strike
+ p.x+=-73*retreat+36*strike
+ p.hips+=-.34*retreat+.68*hold(.556,.887,.94,1.478)
+ p.yaw+=-.54*wind+1.051*strike
+ p.push=.445*hold(.731,.99,1,1.372)
+ p.roll=.878*hold(.734,1.017,1.07,1.436)
+ p.lean+=.124*wind+.298*strike
+ p.bank-=.078*strike
+ p.right=[turn(turn(rest.right[0],[-.69,-.55,-.41],wind),[.152,.185,.971],strike),
+          turn(turn(rest.right[1],[.25,.33,.91],wind),[.07,.172,.99],fist)]
+ p.left=[turn(turn(rest.left[0],[.32,-.29,.9],wind),[.45,-.68,.56],strike),
+         turn(turn(rest.left[1],[-.36,.38,.84],wind),[-.71,.69,.12],strike)]
+ return p
+}
+
+function rushPose(t,rest){
+ const {hold}=timing(t)
+ const p={...rest}
+ const crouch=hold(0,.256,.246,.47),drive=hold(.18,.425,.454,.703)
+ const hit=hold(.37,.634,.651,1.146),brace=hold(.492,.68,.664,1.187)
+ const launch=hold(.277,.391,.46,.609)
+ p.y+=-95*crouch-52*drive-74*brace+24*launch
+ p.z+=-47*crouch+51*drive+83*brace
+ p.x+=-24*crouch+35*brace
+ p.lean+=.235*crouch+.55*drive+.214*brace
+ p.yaw+=-.56*hold(.06,.335,.31,.592)+1.08*hit
+ p.hips+=-.273*hold(.01,.298,.287,.526)+.55*hold(.307,.566,.605,1.043)
+ p.bank-=.092*hit
+ p.nod+=.09*crouch-.105*drive+.073*brace
+ p.push=.466*hold(.175,.34,.62,1.041)
+ p.air=.42*launch
+ p.backStep=57*drive
+ p.stepLift=69*launch
+ const coil=hold(.015,.341,.357,.593)
+ const upper=turn(rest.right[0],[-.69,-.59,-.42],coil)
+ const fore=turn(rest.right[1],[.21,.38,.91],coil)
+ p.right=[turn(upper,[.22,.174,.96],hold(.338,.653,.663,1.132)),
+          turn(fore,[.083,.177,.98],hold(.439,.651,.68,1.065))]
+ p.roll=.83*hold(.458,.672,.694,1.047)
+ p.left=[turn(turn(rest.left[0],[.28,-.44,.88],coil),[.49,-.76,-.47],hit),
+         turn(turn(rest.left[1],[-.59,.62,.53],coil),[-.28,.34,.9],hit)]
+ return p
+}
+
 function timing(t){
  const rise=(a,b)=>ease5((t-a)/(b-a))
  const hold=(a,b,c,d)=>rise(a,b)-rise(c,d)
  return {rise,hold}
+}
+
+// Single support spinning heel kick. Reference is a single camera view,
+// so depth, hip rotation and the landing are authored on the Fit rig.
+function highKick(t,rest){
+ const p={...rest}
+ const {rise,hold}=timing(t)
+ const load=hold(0,.337,.324,.601)
+ const shift=hold(.104,.539,.96,1.362)
+ const chamber=hold(.348,.649,.939,1.255)
+ const snap=hold(.526,.773,.832,1.091)
+ const lean=hold(.309,.736,.861,1.215)
+ const land=hold(.952,1.184,1.183,1.37)
+ const turnAmount=.538*rise(.109,.776)+.462*rise(.544,1.206)
+ p.spin=t>=1.206?0:-2*Math.PI*turnAmount
+ p.x+=84*shift-7*load
+ p.z+=119*shift-12*load
+ p.y+=-72*load+15*shift+19*chamber-44*land
+ p.hips+=-.34*load+.035*chamber
+ p.yaw+=-.44*load+.12*lean+.32*land
+ p.lean+=.31*load+.235*lean+.18*land
+ p.bank=-1.128*lean+.081*land
+ p.headTilt=-1.16*lean
+ p.gaze-=.63*hold(.01,.396,.447,.68)+.446*hold(.415,.661,.721,1.078)
+ p.nod-=.19*lean
+ p.kick=hold(.272,.576,.97,1.24)
+ p.side=-1.51*hold(.224,.714,.902,1.226)
+ p.lift+=1.637*chamber+.097*snap
+ p.bend+=.872*chamber-1.884*snap
+ p.toe=.285*chamber-1.144*snap
+ p.stepLift=74*hold(.258,.508,1.022,1.229)
+ p.backStep=-72*hold(.24,.49,.986,1.234)
+ p.pivot=.18*shift
+ p.push=.296*hold(.054,.269,.265,.471)
+ const unwind=hold(.19,.527,.89,1.253)
+ const trail=hold(.013,.611,.946,1.324)
+ p.right=[turn(rest.right[0],[-.92,.14,.32],unwind),
+          turn(rest.right[1],[-.91,.288,.29],trail)]
+ p.left=[turn(rest.left[0],[.633,-.766,.083],unwind),
+         turn(rest.left[1],[.448,-.82,.39],trail)]
+ return p
+}
+
+// Fold the rear arm back while weight transfers to the planted left foot.
+function highCombo(t,rest){
+ if(t<=.921)return fists(t,rest)
+ const next=highKick(t-.921,rest)
+ if(t>=1.225)return next
+ const prev=comboPose(.521+.059*Math.tanh((t-.921)/.059),rest)
+ return mixPose(prev,next,ease5((t-.921)/.304))
+}
+
+// The jab is already coming back while the rear shoulder winds up.
+function fists(t,rest){
+ const p=comboPose(Math.max(0,t-.4),rest)
+ if(t>=.62)return p
+ const {hold}=timing(t)
+ const hip=hold(0,.237,.224,.542),reach=hold(.049,.31,.298,.606)
+ p.hips-=.173*hip
+ p.yaw-=.38*hold(.01,.268,.25,.56)
+ p.x+=19*hip
+ p.z+=53*hip
+ p.y-=12*hold(0,.16,.15,.345)
+ p.lean+=.122*reach
+ p.bank+=.047*hip
+ p.left=[turn(p.left[0],[-.16,.063,.985],reach),
+         turn(p.left[1],[-.208,.108,.972],hold(.085,.324,.294,.61))]
+ p.right=[turn(p.right[0],[-.536,-.55,.655],hip),turn(p.right[1],[.14,.87,.46],hip)]
+ return p
+}
+
+// Key the return cut through the forward plane, then circle the blade
+// over the striking shoulder. The waist reverses before the sword.
+function cuts(t,rest){
+ if(t<=.8)return slashPose(t,rest)
+ const {rise,hold}=timing(t)
+ const p=slashPose(t,rest)
+ const back=hold(.8,1.47,1.51,2.025)
+ const wind=hold(1.29,1.824,1.74,2.241)
+ const chop=hold(1.746,2.29,2.305,2.94)
+ p.hips+=-.306*back+.51*hold(1.64,2.155,2.25,2.81)
+ p.yaw+=-.61*back-.22*wind+.91*chop
+ p.x+=-31*back+37*chop
+ p.z+=58*back-21*wind+94*chop
+ p.y+=-27*back+38*wind-69*chop
+ p.lean+=.114*back-.1*wind+.306*chop
+ p.bank+=.085*back-.105*chop
+ p.nod+=-.063*wind+.097*chop
+ p.push+=.27*chop
+ const sweep=rise(.808,1.535),a=1.37-2.83*rise(.917,1.57)
+ const load=rise(1.312,1.966),down=rise(1.814,2.399)
+ const b=1.94-2.59*down
+ const path=(source,side,high,low,lift,fall,end)=>{
+   const arc=turn(side,high,lift)
+   return turn(source,turn(arc,low,fall),hold(.8,1.147,end,3.02))
+ }
+ p.right=[
+  path(p.right[0],[.49-1.36*sweep,-.72+.61*sweep,.48+.57*Math.sin(Math.PI*sweep)],[-.61,.72,.31],[.32,-.69,.64],rise(1.24,1.865),rise(1.713,2.292),2.245),
+  path(p.right[1],[Math.sin(a),-.14+.26*sweep,Math.cos(a)],[.26,.94,.14],[.21,-.25,.94],rise(1.34,1.919),rise(1.776,2.346),2.362)]
+ const side=[Math.sin(a),-.49+.47*rise(.819,1.17),Math.cos(a)]
+ const vertical=[-.24+.32*down,Math.sin(b),Math.cos(b)]
+ p.blade=turn(p.blade,turn(side,vertical,load),hold(.8,1.136,2.396,3.02))
+ p.left=[turn(p.left[0],[.57,-.76,.29],back),turn(p.left[1],[-.22,.69,.72],back)]
+ p.left=[turn(p.left[0],[.63,-.66,-.41],chop),turn(p.left[1],[.16,-.16,.97],chop)]
+ return p
 }
 
 function slashPose(t,rest){
@@ -104,10 +342,10 @@ function comboPose(t,rest){
  const load=hold(0,.209,.133,.374)
  const drive=hold(.095,.444,.424,.838)
  const cross=hold(.142,.468,.404,.797)
- const transfer=hold(.452,.988,1.318,1.82)
- const chamber=hold(.558,.978,1.32,1.822)
- const snap=hold(.873,1.218,1.237,1.574)
- const land=hold(1.385,1.746,1.735,1.98)
+ const transfer=hold(.452,.988,1.76,2.16)
+ const chamber=hold(.558,.978,1.74,2.164)
+ const snap=hold(1.153,1.489,1.56,1.938)
+ const land=hold(1.77,2.106,2.093,2.32)
  p.hips+=-.166*hold(0,.155,.104,.326)+.505*hold(.115,.389,.407,.769)+.36*transfer-.053*land
  p.yaw+=-.223*load+.93*cross+.492*chamber+.296*snap-.097*land
  p.bank=-.082*drive-.11*chamber-.041*snap+.028*land
@@ -128,30 +366,43 @@ function comboPose(t,rest){
  const punch=turn(upper,[.245,.012,.97],lead)
  const wrist=turn(fore,[.104,.105,.989],reach)
  // A small outside arc on the way back clears the rising knee.
- const clear=hold(.493,.827,1.405,1.852)
+ const clear=hold(.493,.827,1.76,2.15)
  // Keep the knuckles level at full extension and fold the
  // forearm back as the shoulder starts to unwind.
  const retract=hold(.435,.6,.592,.805)
  const driveUp=hold(.351,.495,.46,.724)
  p.right=[turn([punch[0]-.092*retract,punch[1]+.126*driveUp,punch[2]],[-.69,-.69,-.18],clear),
-          turn([wrist[0],wrist[1]+.074*retract,wrist[2]],[-.215,.25,.95],hold(.557,1.009,1.226,1.786))]
+          turn([wrist[0],wrist[1]+.074*retract,wrist[2]],[-.215,.25,.95],hold(.557,1.009,1.69,2.136))]
  const protect=hold(.043,.374,.461,.837)
  p.left=[turn(turn(rest.left[0],[.205,-.627,.743],protect),[.267,-.709,.591],chamber),
-         turn(turn(rest.left[1],[-.685,.732,.073],protect),[-.59,.793,.23],hold(.624,.977,1.433,1.828))]
+         turn(turn(rest.left[1],[-.685,.732,.073],protect),[-.59,.793,.23],hold(.624,.977,1.77,2.168))]
 
  // Raise the thigh before opening the knee. Retract the shin under the
  // thigh before setting the foot down, with an overlapping hip rebound.
- p.pivot=.435*hold(.532,1.049,1.298,1.821)
- p.kick=hold(.56,.998,1.418,1.824)
- p.stepLift=89*hold(.549,.913,1.438,1.824)
- p.backStep=-84*hold(.592,.961,1.41,1.797)
+ // A full clockwise turn, finished before the buffered recovery.
+ const spin=rise(.685,1.994)
+ p.spin=spin===1?0:-2*Math.PI*spin
+ const sweep=hold(.787,1.373,1.655,1.99)
+ p.side=sweep?-1.244*sweep:0
+ p.pivot=.13*sweep
+ p.gaze-=1.858*hold(.545,1.438,1.43,1.952)
+ p.yaw-=1.294*sweep
+ p.hips-=.84*sweep
+ p.bank+=.41*sweep
+ p.x+=34*sweep
+ p.z+=56*sweep
+ p.y-=23*sweep
+ p.left=[turn(p.left[0],[.53,-.49,.68],sweep),turn(p.left[1],[-.35,.81,.46],sweep)]
+ p.kick=hold(.56,.998,1.775,2.166)
+ p.stepLift=89*hold(.549,.913,1.79,2.166)
+ p.backStep=-84*hold(.592,.961,1.77,2.143)
  // Lead with the knee. Let the knee dip slightly at extension so
  // the ball of the boot travels forward through the contact zone.
- const fold=hold(.42,.885,1.417,1.874)
- const open=hold(.948,1.222,1.206,1.571)
- p.lift=.52+1.573*hold(.372,.875,1.39,1.929)-.084*open
+ const fold=hold(.42,.885,1.75,2.186)
+ const open=hold(1.169,1.49,1.563,1.932)
+ p.lift=.52+1.573*hold(.372,.875,1.741,2.261)-.084*open
  p.bend=1.20+.706*fold-1.683*open
- p.toe=.177*fold-.741*hold(.87,1.19,1.242,1.568)
+ p.toe=.177*fold-.741*hold(1.13,1.483,1.561,1.937)
  return p
 }
 
@@ -308,10 +559,17 @@ function arc(t,a,b){
 export function sample(move,t,g){
  const rest={x:0,y:464,z:-9,yaw:-.33,lean:.095,bank:0,kick:0,lift:.52,bend:1.2,toe:0,air:0,
   right:g.right==='none'?guard:armed,left:cover,aim:g.right==='claw'?.55:0,blade:[-.25,.71,.68],brace:0,
-  hips:-.33*.48,gaze:-.033,nod:.01265,pivot:0,roll:0,push:0,backStep:0,stepLift:0}
+  hips:-.33*.48,gaze:-.033,nod:.01265,pivot:0,spin:0,side:0,headTilt:0,leftX:0,rightX:0,leftY:0,roll:0,push:0,backStep:0,stepLift:0}
  if(!move||!enabled(move,g))return rest
- if(move==='combo')return comboPose(t,rest)
- if(move==='slash')return slashPose(t,rest)
+ if(move==='fly')return flyingKick(t,rest)
+ if(move==='parry')return parry(t,rest)
+ if(move==='evadeL'||move==='evadeR')return sidestep(t,rest,move==='evadeL'?1:-1)
+ if(move==='counter')return counter(t,rest)
+ if(move==='dash')return rushPose(t,rest)
+ if(move==='hook')return highKick(t,rest)
+ if(move==='combo')return highCombo(t,rest)
+ if(move==='sweep')return fists(t,rest)
+ if(move==='slash')return cuts(t,rest)
  if(move==='block')return blockPose(t,rest,g)
  if(move==='fire')return firePose(t,rest)
  if(move==='jump')return jumpPose(t,rest)
@@ -393,13 +651,16 @@ export function summonFrame(t,gear,key){
 
 // A single buffered attack can enter during recovery. The jump must land
 // first, and the fire effect must expire before control changes tracks.
-export const recovery={combo:1.749,slash:1.105,jump:1.698,block:1.24,fire:fireEnd+.02}
+export const recovery={fly:1.707,parry:.895,evadeL:.864,evadeR:.864,counter:1.292,dash:.922,combo:2.132,hook:1.207,sweep:2.46,slash:2.69,jump:1.698,block:1.24,fire:fireEnd+.02}
 export const fadeTime=.285
 export function linkedPose(move,t,gear,previous){
  const current=sample(move,t,gear)
  if(!previous||t>=fadeTime||!enabled(move,gear)||!enabled(previous.move,gear))return current
  const outgoing=sample(previous.move,previous.t+t,gear)
- const weight=ease5(t/fadeTime)
+ if(t===0)return outgoing
+ return mixPose(outgoing,current,ease5(t/fadeTime))
+}
+function mixPose(outgoing,current,weight){
  for(const k of Object.keys(current)){
   if(k==='blade')current[k]=turn(outgoing[k],current[k],weight)
   else if(k==='left'||k==='right')current[k]=current[k].map((v,i)=>turn(outgoing[k][i],v,weight))

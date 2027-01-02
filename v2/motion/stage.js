@@ -3,7 +3,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {rig,V} from './rig.js'
-import {linkedPose,enabled,summonFrame,summonSeconds,contact,release} from './moves.js'
+import {clone} from 'three/addons/utils/SkeletonUtils.js'
+import {dashDistance,sample,linkedPose,enabled,summonFrame,summonSeconds,contact,release} from './moves.js'
 import {makeCard,localDeck} from './cards.js'
 import {projectile} from './effects.js'
 
@@ -25,9 +26,10 @@ export function stage(canvas){
  floor.rotation.x=-Math.PI/2;floor.position.y=-.01;scene.add(floor)
  const grid=new T.GridHelper(5,32,0x505966,0x454c57)
  grid.position.y=-.009;grid.material.transparent=true;grid.material.opacity=.22;scene.add(grid)
+ const rings=[]
  for(const r of [.48,.496,1.25]){
    const circle=new T.Mesh(new T.RingGeometry(r-.0018,r,128),new T.MeshBasicMaterial({color:0x77808a,transparent:true,opacity:.56}))
-   circle.rotation.x=-Math.PI/2;circle.position.y=-.008;scene.add(circle)
+   circle.rotation.x=-Math.PI/2;circle.position.y=-.008;scene.add(circle);rings.push(circle)
  }
  const cv=document.createElement('canvas');cv.width=cv.height=128
  const ctx=cv.getContext('2d'),g=ctx.createRadialGradient(64,64,0,64,64,64)
@@ -40,6 +42,60 @@ export function stage(canvas){
  })
  const fx=projectile(scene)
  let actor=null
+ // Freeze three real poses at different distances. Shared geometry,
+ // independent skeletons. No frame history, so scrubbing is deterministic.
+ const carrier=new T.Group()
+ scene.add(carrier)
+ let echoes=[]
+ const wake=new T.Group()
+ scene.add(wake)
+ const wind=new T.MeshBasicMaterial({color:0xffbd86,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+ for(let i=0;i<17;i++){
+   const line=new T.Mesh(new T.ConeGeometry(.002+i%3*.0007,.32+(i%5)*.115,5),wind)
+   line.rotation.x=-Math.PI/2
+   line.position.set((i%2?1:-1)*(.135+.11*Math.cos(i*3.8)),.055+(i*7%17)*.046,-.27-(i%4)*.102)
+   wake.add(line)
+ }
+ function clearEchoes(){
+   for(const {ghost,mat} of echoes){
+     scene.remove(ghost)
+     ghost.traverse(o=>o.skeleton?.dispose())
+     mat.dispose()
+   }
+   echoes=[]
+ }
+ function rush(t,gear){
+   const smooth=T.MathUtils.smoothstep
+   const distance=dashDistance(t)
+   const follow=1.25*T.MathUtils.smootherstep(t,.366,.776)
+   carrier.position.z=0
+   carrier.updateMatrixWorld(true)
+   grid.position.z=-(follow%(.15625))
+   for(const r of rings){
+     r.position.z=follow<.625?-follow:1.25-follow
+     r.material.opacity=.56*Math.abs(1-1.6*follow)
+   }
+   wake.visible=t>.30&&t<.687
+   wake.position.z=distance-follow
+   wind.opacity=.72*smooth(t,.30,.446)*(1-smooth(t,.49,.687))
+   if(!echoes.length&&t>.33&&t<.813){
+     for(const [at,color] of [[.335,0xf63228],[.401,0xff5131],[.453,0xff9b62]]){
+       actor.pose(sample('dash',at,gear),gear)
+       const ghost=clone(actor.root)
+       const mat=new T.MeshPhongMaterial({color,emissive:0x621010,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+       ghost.traverse(o=>{if(o.isMesh)o.material=mat})
+       scene.add(ghost)
+       echoes.push({at,mat,ghost})
+     }
+   }
+   for(const {at,mat,ghost} of echoes){
+     const age=t-at
+     mat.opacity=.295*smooth(age,.005,.068)*(1-smooth(age,.073,.349))
+     ghost.visible=mat.opacity>.004
+     ghost.position.z=actor.root.position.z+dashDistance(at)-follow
+   }
+ }
+
  function resize(w,h,dpr=1){
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
   camera.aspect=w/h;camera.updateProjectionMatrix()
@@ -92,10 +148,10 @@ export function stage(canvas){
   const from=controls.target.clone()
   const start=new T.Spherical().setFromVector3(camera.position.clone().sub(from))
   travel=null
-  const scan=action==='scan',jump=action==='jump',fire=action==='fire'
-  const slash=action==='slash',width=scan?.72:fire?1.06:jump?1.38:slash?2.03:1.26
-  const d=Math.max(scan?.79:fire?1.19:jump?1.98:slash?1.52:1.29,width/camera.aspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
-  controls.target.set(0,scan?.671:jump?.79:slash?.59:.50,fire?.145:slash?.20:.115)
+  const scan=action==='scan',jump=action==='jump'||action==='fly',fire=action==='fire'
+  const slash=action==='slash',width=scan?.72:fire?1.06:jump?1.38:slash?2.03:action==='dash'?2.1:action==='counter'?1.67:['combo','hook','sweep'].includes(action)?1.58:1.26
+  const d=Math.max(scan?.79:fire?1.19:jump?1.98:slash?1.76:action==='dash'?1.54:1.34,width/camera.aspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)))
+  controls.target.set(0,scan?.671:jump?.79:slash?.69:.50,fire?.145:slash?.20:action==='dash'?.34:(action==='combo'||action==='hook')?.21:.115)
   follow=fire?{ratio:1,y:0,z:0}:null
   framing=scan?{target:.671,factor:1}:null
   const a=angle*Math.PI/180
@@ -129,8 +185,8 @@ export function stage(canvas){
   const data=await new GLTFLoader().parseAsync(buf,'')
   let next
   try{next=rig(data,makeCard());next.deck=localDeck(renderer,scene,next)}catch(e){data.scenes.forEach(disposeTree);throw e}
-  if(actor){scene.remove(actor.root);disposeTree(actor.root)}
-  actor=next;scene.add(actor.root);fx.hide()
+  if(actor){clearEchoes();carrier.remove(actor.root);disposeTree(actor.root)}
+  actor=next;carrier.add(actor.root);fx.hide()
   frame()
   return actor
  }
@@ -138,11 +194,13 @@ export function stage(canvas){
   easeView(time)
   if(move==='fire')trackShot(time)
   if(actor){
+    rush(move==='dash'&&enabled(move,gear)?time:0,gear)
     if(move==='scan'){
      const {pose,shown}=summonFrame(time,gear,pending)
      if(framing)zoomForDrop(time)
      actor.pose(pose,shown)
     }else actor.pose(linkedPose(move,time,gear,previous),gear)
+    if(move==='dash'&&enabled(move,gear))carrier.position.z=wake.position.z
     if(move==='fire'&&enabled(move,gear))fx.update(time,actor,gear)
     else fx.hide()
     shadows.forEach((m,i)=>{

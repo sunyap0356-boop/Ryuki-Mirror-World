@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#12151a">
-<title>镜世界 · 动作检视 07</title>
+<title>镜世界 · 动作检视 09</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#111419;color:#f1f3f6;font:14px system-ui,sans-serif;color-scheme:dark}main{display:grid;height:100vh;height:100dvh;grid-template-columns:1fr 332px}
@@ -23,7 +23,7 @@ button:enabled:active,label:active{background:#813126}
 button.hot:enabled,label{background:#c93724;border-color:#e44730;color:white}
 button span{font-size:10px;font-weight:500;color:#a5aebc}
 #moves{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-#moves button:first-child{grid-column:span 2}#moves button{min-height:54px}
+#dash,#counter{font-size:13px}#moves button{min-height:54px}#combo{background:#a02f21;border-color:#f0674e}
 #moves button:enabled span{color:#f69781}
 #transport{border-top:1px solid #30353f;margin-top:17px;padding-top:14px}
 input[type=range]{width:100%;margin:0;height:38px;accent-color:#f05239;touch-action:pan-y}
@@ -54,7 +54,7 @@ select{flex:.85;text-align-last:center}p{color:#a5aebc;line-height:1.55;font-siz
 <main>
 <section>
 <canvas id="canvas" aria-label="动作预览，单指旋转，双指缩放和平移"></canvas>
-<header><b>镜世界　<small>MOTION / 07</small></b><output id="stats">FIT 13.3</output></header>
+<header><b>镜世界　<small>MOTION / 09</small></b><output id="stats">FIT 13.3</output></header>
 <div id="empty">
 <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><path stroke="#ff725b" d="M12 12h26v40H12z" transform="rotate(-15 25 32)"/><rect x="23" y="10" width="30" height="46" rx="3" fill="#252933"/><path d="m28 23 10 7 10-7-10 18zM28 49h19"/></svg>
 <strong>导入角色，开始试招</strong>
@@ -71,7 +71,7 @@ select{flex:.85;text-align-last:center}p{color:#a5aebc;line-height:1.55;font-siz
 <p id="msg" role="alert" hidden></p>
 <h2>刷卡召唤 <span id="gear" aria-live="polite">空手</span></h2>
 <div class="row" id="summons"><button id="saber">龙军刀</button><button id="shields">双肩盾</button><button id="claw">龙爪</button></div>
-<h2>动作 <small>连点可接招</small></h2>
+<h2>动作 <small>左右按角色方向 · 播放中点下一招</small></h2>
 <div id="moves"></div>
 <div id="transport">
 <div class="row"><b id="track">待机</b><output style="margin-left:auto" id="duration">0.00 s</output></div>
