@@ -178,8 +178,14 @@ async function run(){
   return time
  }
  const hook=motionFrames('hook',empty),chain=motionFrames('combo',empty)
- assert(chain[37].jab.z>.36&&chain[102].hand.z>.39,'Missing lead punches')
- for(const [frames,at] of [[hook,0],[chain,111]]){
+ assert(chain[33].jab.z>.42&&chain[90].hand.z>.45,'Missing lead punches')
+ assert(chain[63].jab.z<.23&&chain[120].hand.z<.22,'Slow guard return')
+ const crossDrive=chain.slice(56,94)
+ assert(fastest(crossDrive,'hip')<fastest(crossDrive,'shoulder'))
+ assert(fastest(crossDrive,'shoulder')<fastest(crossDrive,'hand'))
+ assert(chain[126].foot.y>.11&&chain[135].hip.x>.11,'Rear foot dragged into turn')
+ assert(chain[240].hip.y<chain[258].hip.y-.02,'No landing compression')
+ for(const [frames,at] of [[hook,0],[chain,99]]){
    assert(frames.every(f=>f.sole.distanceTo(frames[0].sole)<.0005),'Spin pivot moved')
    assert(frames[at+96].foot.y>.75&&frames[at+96].foot.z>.58,'Low kick')
    assert(frames[at+91].foot.x>.32&&frames[at+109].foot.x<-.08,'No lateral sweep')

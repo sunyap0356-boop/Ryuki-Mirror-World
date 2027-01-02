@@ -1,6 +1,6 @@
 // World-space direction keys. Frames are evaluated from absolute time for scrubbing.
 export const moves={
- combo:{name:'拳踢三连',time:2.291,requires:'空手',phase:['左刺拳','右直拳','转身高踢','落脚'],beats:[.55,1.11,1.976]},
+ combo:{name:'拳踢三连',time:2.191,requires:'空手',phase:['左刺拳','右直拳','转身高踢','落脚'],beats:[.46,1.01,1.876]},
  hook:{name:'转身高踢',time:1.37,requires:'空手',phase:['转身','提膝','高扫','落脚'],beats:[.395,.663,.982]},
  sweep:{name:'横扫三连',time:2.72,requires:'空手',phase:['左刺拳','右直拳','转身回旋踢','落脚'],beats:[.55,1.11,2.32]},
  dash:{name:'极速瞬身突袭',time:1.25,requires:'空手',phase:['压低蓄力','残影突进','近身重拳','收势'],beats:[.30,.53,.843]},
@@ -185,7 +185,7 @@ function timing(t){
 
 // Single support spinning heel kick. Reference is a single camera view,
 // so depth, hip rotation and the landing are authored on the Fit rig.
-function highKick(t,rest){
+function highKick(t,rest,linked=false){
  const p={...rest}
  const {rise,hold}=timing(t)
  const load=hold(0,.337,.324,.601)
@@ -206,7 +206,7 @@ function highKick(t,rest){
  p.headTilt=-1.16*lean
  p.gaze-=.63*hold(.01,.396,.447,.68)+.446*hold(.415,.661,.721,1.078)
  p.nod-=.19*lean
- p.kick=hold(.272,.576,.97,1.24)
+ p.kick=linked?hold(.194,.666,.97,1.24):hold(.272,.576,.97,1.24)
  p.side=-1.51*hold(.224,.714,.902,1.226)
  p.lift+=1.637*chamber+.097*snap
  p.bend+=.872*chamber-1.884*snap
@@ -227,10 +227,45 @@ function highKick(t,rest){
 // Fold the rear arm back while weight transfers to the planted left foot.
 function highCombo(t,rest){
  if(t<=.921)return fists(t,rest)
- const next=highKick(t-.921,rest)
+ const next=highKick(t-.921,rest,true)
  if(t>=1.225)return next
  const prev=comboPose(.521+.059*Math.tanh((t-.921)/.059),rest)
  return mixPose(prev,next,ease5((t-.921)/.304))
+}
+
+// Speed up the one-two, leaving the full pivot and landing intact.
+// Keep the sternum moving forward while the lead glove retracts.
+function drivenCombo(t,rest){
+ const u=t+.1*ease5(t/.75)
+ const p=highCombo(u,rest)
+ const {hold}=timing(u)
+ // Release the rear toe before the pelvis turns. Fold the heel under
+ // the knee and put weight on the lead leg before the high sweep.
+ const plant=hold(.914,1.242,1.241,1.54)
+ p.stepLift+=67*hold(.96,1.257,1.31,1.562)
+ p.backStep-=54*hold(.986,1.247,1.249,1.507)
+ p.x+=40*plant
+ p.z+=30*plant
+ if(u>=1.24)return p
+ const sink=hold(0,.16,.14,.32)
+ const jab=hold(.015,.262,.275,.531)
+ const shift=hold(.251,.455,.503,.675)
+ const cross=hold(.526,.798,.88,1.154)
+ const settle=hold(.819,1.017,1.028,1.24)
+ p.y-=14*sink+17*shift+9*settle
+ p.x+=11*jab-13*shift+9*cross
+ p.z+=17*jab+28*shift+21*cross
+ p.hips+=-.072*jab+.098*cross
+ p.yaw+=-.096*jab+.124*hold(.562,.85,.88,1.16)
+ p.lean+=.043*jab+.081*shift+.049*cross
+ p.bank+=.068*shift-.047*cross
+ p.push+=.108*hold(.161,.382,.535,.803)
+ // Clear the helmet rim with the guarding glove on both returns.
+ const cover=hold(.183,.39,.47,.64)+hold(.946,1.098,1.135,1.24)
+ const [x,y,z]=p.right[1]
+ p.right=[p.right[0],[x-.084*cover,y,z+.015*cover]]
+ p.roll+=.124*hold(.692,.86,.902,1.119)
+ return p
 }
 
 // The jab is already coming back while the rear shoulder winds up.
@@ -567,7 +602,7 @@ export function sample(move,t,g){
  if(move==='counter')return counter(t,rest)
  if(move==='dash')return rushPose(t,rest)
  if(move==='hook')return highKick(t,rest)
- if(move==='combo')return highCombo(t,rest)
+ if(move==='combo')return drivenCombo(t,rest)
  if(move==='sweep')return fists(t,rest)
  if(move==='slash')return cuts(t,rest)
  if(move==='block')return blockPose(t,rest,g)
@@ -651,7 +686,7 @@ export function summonFrame(t,gear,key){
 
 // A single buffered attack can enter during recovery. The jump must land
 // first, and the fire effect must expire before control changes tracks.
-export const recovery={fly:1.707,parry:.895,evadeL:.864,evadeR:.864,counter:1.292,dash:.922,combo:2.132,hook:1.207,sweep:2.46,slash:2.69,jump:1.698,block:1.24,fire:fireEnd+.02}
+export const recovery={fly:1.707,parry:.895,evadeL:.864,evadeR:.864,counter:1.292,dash:.922,combo:2.032,hook:1.207,sweep:2.46,slash:2.69,jump:1.698,block:1.24,fire:fireEnd+.02}
 export const fadeTime=.285
 export function linkedPose(move,t,gear,previous){
  const current=sample(move,t,gear)
