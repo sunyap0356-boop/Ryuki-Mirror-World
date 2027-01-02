@@ -122,12 +122,22 @@ export function rig(gltf,card=new T.Group()){
    if(!k)return
    v.applyQuaternion(Q().slerp(align(v,d),k))
  }
+ // Fit 13.3's left shoe pivots at the low point of its forefoot.
+ // Measure the point once in foot space, before the first pose.
+ const leadBall=V().fromBufferAttribute(pos,174).sub(left.foot.rest)
+ const pivotAtRest=leadBall.clone().applyQuaternion(rot(0,-.14,0))
  function legs(l,p){
    const {s,thigh,shin,foot,pad}=l
    const origin=thigh.getWorldPosition(V())
    const lenA=shin.restOffset.length(),lenB=foot.restOffset.length()
    const heel=s<0?point(-145,54+p.stepLift,-130-p.backStep):point(145,54,80)
    const swing=s<0?p.kick:0
+   if(s>0&&p.pivot){
+     // Solve the ankle around the loaded sole instead of pinning the
+     // ankle and sweeping the shoe across the ground.
+     const rotated=leadBall.clone().applyQuaternion(rot(0,-.14+p.pivot,0))
+     heel.add(pivotAtRest).sub(rotated)
+   }
    // Unload the rear heel around the ball of the foot. Solve the ankle
    // against this pivot, keeping the shoe on the floor through the drive.
    const push=s<0?p.push:0
@@ -139,8 +149,9 @@ export function rig(gltf,card=new T.Group()){
    // In flight the virtual floor rises with the pelvis. This keeps
    // the IK target inside reach as the legs tuck, avoiding a knee snap.
    if(p.air>0){
-     const lift=Math.max(0,p.y-454)
-     heel.y+=.001*(lift<30?lift*lift/60:lift-15)
+     const lift=Math.max(0,p.y-425),u=Math.min(1,lift/88)
+     // Integrate a smooth ramp from a fixed floor to free flight.
+     heel.y+=.001*(lift>=88?lift-44:88*u*u*u*(1-.5*u))
    }
    const dst=heel.sub(origin)
    // A planted two-link IK chain. Keep a slight bend even at full extension.
@@ -187,7 +198,12 @@ export function rig(gltf,card=new T.Group()){
        const top=V(-1,0,0).lerp(up,p.aim).projectOnPlane(dir)
        q.slerp(frame(dir,top).multiply(ref.invert()),p.drop?.roll??1)
      }
-     rotBone(fore,q);rotBone(hand,q)
+     rotBone(fore,q)
+     // Pronate only the bare striking glove. Roll around the current
+     // forearm axis, keeping the wrist and equipment sockets in place.
+     if(s<0&&p.roll&&gear.right==='none'){
+       rotBone(hand,Q().setFromAxisAngle(dir,p.roll).multiply(q))
+     }else rotBone(hand,q)
    }
    card.visible=false
    slide.forEach((o,i)=>o.position.x=baseX[i]+.062*(p.scan?.open||0))

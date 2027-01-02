@@ -53,39 +53,46 @@ function timing(t){
 function slashPose(t,rest){
  const {rise,hold}=timing(t)
  const p={...rest}
- const load=hold(0,.36,.295,.68)
- const cut=hold(.305,.765,.79,1.40)
- const follow=hold(.48,.84,.8,1.43)
- p.hips+=-.30*hold(0,.30,.26,.58)+.57*hold(.26,.655,.78,1.37)
- p.yaw+=-.56*load+1.16*cut
- p.z+=-36*hold(0,.31,.255,.61)+67*hold(.265,.635,.72,1.395)
- p.x+=-36*load+44*cut
- p.y+=-29*hold(0,.255,.24,.53)+9*hold(.245,.485,.46,.665)-38*follow
- p.push=.30*hold(.29,.64,.80,1.29)
- p.lean+=-.044*load+.24*follow
+ const load=hold(0,.368,.257,.70)
+ const cut=hold(.294,.792,.751,1.37)
+ const follow=hold(.432,.87,.863,1.425)
+ p.hips+=-.342*hold(0,.307,.239,.60)+.625*hold(.238,.667,.727,1.291)
+ p.yaw+=-.564*load+1.245*cut
+ p.z+=-42*hold(0,.312,.226,.596)+94*hold(.222,.662,.748,1.367)
+ p.x+=-36*load+62*cut
+ p.y+=-35*hold(0,.263,.24,.565)+12*hold(.216,.49,.417,.708)-51*follow
+ p.push=.393*hold(.228,.646,.76,1.264)
+ p.lean+=-.056*load+.271*follow
  p.bank=.073*load-.148*follow
  p.gaze+=-.13*hold(.01,.27,.24,.56)+.15*hold(.24,.64,.79,1.26)
  p.nod+=-.049*load+.064*follow
 
  // Draw, turn from the waist, then let the wrist trail the elbow.
- const lift=rise(0,.415),swing=rise(.349,.815),wrist=rise(.383,.844)
- const upper=turn(rest.right[0],[-.89,.32,.16],lift)
- const lower=turn(rest.right[1],[.04,.93,.38],rise(.032,.432))
- const arm=turn(upper,[.49,-.66,.57],swing)
- const fore=turn(lower,[.69,-.57,.44],wrist)
+ const lift=rise(0,.426),swing=rise(.321,.84),wrist=rise(.355,.878)
+ const upper=turn(rest.right[0],[-.826,.45,.205],lift)
+ const lower=turn(rest.right[1],[.14,.91,.4],rise(.045,.45))
+ const arm=turn(upper,[.465,-.731,.49],swing)
+ const fore=turn(lower,[.847,-.396,.354],wrist)
  // Bow both paths forward through the strike instead of cutting across
  // the chest. Keep the elbow slightly soft near the furthest reach.
  const arc=Math.sin(Math.PI*swing),lead=Math.sin(Math.PI*wrist)
- p.right=[turn([arm[0]+.37*arc,arm[1]+.07*arc,arm[2]+.48*arc],rest.right[0],rise(.782,1.38)),
-          turn([fore[0]-.36*lead,fore[1]-.17*lead,fore[2]+.41*lead],rest.right[1],rise(.805,1.415))]
- const back=hold(.25,.73,.735,1.34)
- p.left=[turn(rest.left[0],[.64,-.54,-.55],back),turn(rest.left[1],[.28,-.65,.68],hold(.285,.755,.77,1.39))]
+ const drawBack=rise(.736,1.352)
+ const leadOut=hold(.747,1.071,1.021,1.396)
+ const recover=turn([arm[0]+.32*arc,arm[1]+.095*arc,arm[2]+.434*arc],rest.right[0],drawBack)
+ p.right=[turn(recover,[-.61,-.777,-.115],.33*leadOut),
+          turn([fore[0]-.43*lead,fore[1]-.14*lead,fore[2]+.48*lead],rest.right[1],rise(.836,1.405))]
+ const back=hold(.222,.765,.762,1.338)
+ p.left=[turn(rest.left[0],[.567,-.574,-.644],back),turn(rest.left[1],[.41,-.335,.843],hold(.259,.783,.763,1.354))]
  // Sweep the blade through a single diagonal plane. The tip travels
  // through the centre of the arc at speed, with no key there to stop it.
- const a=-1.79+3.08*rise(.375,.865)
- const edge=[.752*Math.sin(a),-.659*Math.sin(a),Math.cos(a)]
+ const a=-1.918+3.273*rise(.347,.901)
+ const edge=[.714*Math.sin(a),-.70*Math.sin(a),Math.cos(a)]
  const blade=turn(rest.blade,edge,rise(.048,.425))
- p.blade=turn(blade,rest.blade,rise(.842,1.45))
+ // Recover out to the side, leading with the elbow. The blade
+ // trails below the cut instead of retracing the attacking line.
+ const recoverBlade=turn(blade,rest.blade,rise(.84,1.45))
+ const roll=hold(.811,1.194,1.041,1.45)
+ p.blade=turn(recoverBlade,[-.62,-.138,.77],.341*roll)
  return p
 }
 
@@ -94,69 +101,77 @@ function comboPose(t,rest){
  const p={...rest}
  // Rear foot drives the cross. Uncoil hips and shoulder before the fist
  // extends, then fold the elbow as the weight moves over the support leg.
- const load=hold(0,.19,.135,.364)
- const drive=hold(.127,.432,.426,.806)
- const cross=hold(.169,.455,.446,.778)
+ const load=hold(0,.209,.133,.374)
+ const drive=hold(.095,.444,.424,.838)
+ const cross=hold(.142,.468,.404,.797)
  const transfer=hold(.452,.988,1.318,1.82)
  const chamber=hold(.558,.978,1.32,1.822)
  const snap=hold(.873,1.218,1.237,1.574)
  const land=hold(1.385,1.746,1.735,1.98)
  p.hips+=-.166*hold(0,.155,.104,.326)+.505*hold(.115,.389,.407,.769)+.36*transfer-.053*land
- p.yaw+=-.267*load+.897*cross+.492*chamber+.296*snap-.097*land
+ p.yaw+=-.223*load+.93*cross+.492*chamber+.296*snap-.097*land
  p.bank=-.082*drive-.11*chamber-.041*snap+.028*land
  p.gaze+=-.04*load+.14*drive+.124*transfer
  p.nod+=.045*load+.051*cross-.07*snap+.029*land
- p.lean+=.047*load+.145*cross-.185*chamber-.233*snap+.084*land
- p.x+=-21*load+33*drive+98*transfer-6*land
- p.z+=-22*load+60*drive+88*transfer+7*snap-6*land
- p.y+=-16*load+6*drive-23*hold(.414,.68,.66,.96)+33*chamber+11*snap-26*land
- p.push=.247*hold(.118,.421,.417,.736)
+ p.lean+=.035*load+.19*cross-.185*chamber-.233*snap+.084*land
+ p.x+=-14*load+24*drive+87*transfer-6*land
+ p.z+=-14*load+81*drive+83*transfer+15*snap-6*land
+ p.y+=-14*load+10*drive-23*hold(.414,.68,.66,.96)+33*chamber+11*snap-26*land
+ p.roll=.78*hold(.215,.459,.431,.77)
+ p.push=.34*hold(.091,.43,.406,.742)
 
- const draw=hold(.014,.173,.153,.398)
- const upper=turn(rest.right[0],[-.59,-.792,.034],draw)
- const fore=turn(rest.right[1],[.445,.686,.64],draw)
- const lead=hold(.179,.454,.435,.782)
- const reach=hold(.214,.487,.462,.757)
- const punch=turn(upper,[.315,-.065,.948],lead)
- const wrist=turn(fore,[.158,.043,.987],reach)
+ const draw=hold(.008,.19,.165,.425)
+ const upper=turn(rest.right[0],[-.593,-.798,.061],draw)
+ const fore=turn(rest.right[1],[.488,.609,.66],draw)
+ const lead=hold(.172,.476,.428,.803)
+ const reach=hold(.211,.495,.435,.765)
+ const punch=turn(upper,[.245,.012,.97],lead)
+ const wrist=turn(fore,[.104,.105,.989],reach)
  // A small outside arc on the way back clears the rising knee.
- const clear=hold(.491,.827,1.42,1.842)
- p.right=[turn(punch,[-.69,-.69,-.18],clear),
-          turn(wrist,[-.135,-.04,.99],hold(.537,1.046,1.266,1.876))]
- const protect=hold(.085,.383,.463,.772)
- p.left=[turn(turn(rest.left[0],[.465,-.824,.30],protect),[.60,-.725,.295],chamber),
-         turn(turn(rest.left[1],[-.44,.835,.314],protect),[-.69,.67,.24],hold(.624,.977,1.433,1.828))]
+ const clear=hold(.493,.827,1.405,1.852)
+ // Keep the knuckles level at full extension and fold the
+ // forearm back as the shoulder starts to unwind.
+ const retract=hold(.435,.6,.592,.805)
+ const driveUp=hold(.351,.495,.46,.724)
+ p.right=[turn([punch[0]-.092*retract,punch[1]+.126*driveUp,punch[2]],[-.69,-.69,-.18],clear),
+          turn([wrist[0],wrist[1]+.074*retract,wrist[2]],[-.215,.25,.95],hold(.557,1.009,1.226,1.786))]
+ const protect=hold(.043,.374,.461,.837)
+ p.left=[turn(turn(rest.left[0],[.205,-.627,.743],protect),[.267,-.709,.591],chamber),
+         turn(turn(rest.left[1],[-.685,.732,.073],protect),[-.59,.793,.23],hold(.624,.977,1.433,1.828))]
 
  // Raise the thigh before opening the knee. Retract the shin under the
  // thigh before setting the foot down, with an overlapping hip rebound.
- p.pivot=.33*hold(.599,1.038,1.331,1.788)
- p.kick=hold(.575,1.034,1.356,1.821)
- p.stepLift=69*hold(.58,.897,1.47,1.796)
- p.backStep=-93*hold(.59,.933,1.45,1.794)
- p.lift=.52+1.406*hold(.375,.749,1.603,1.963)+.126*snap
- p.bend=1.2+.47*hold(.469,.813,1.514,1.845)-1.46*hold(.973,1.213,1.211,1.534)
- p.toe=.265*hold(.649,.971,1.32,1.697)-.698*hold(.982,1.209,1.247,1.522)
+ p.pivot=.435*hold(.532,1.049,1.298,1.821)
+ p.kick=hold(.56,.998,1.418,1.824)
+ p.stepLift=89*hold(.549,.913,1.438,1.824)
+ p.backStep=-84*hold(.592,.961,1.41,1.797)
+ // Lead with the knee. Let the knee dip slightly at extension so
+ // the ball of the boot travels forward through the contact zone.
+ const fold=hold(.42,.885,1.417,1.874)
+ const open=hold(.948,1.222,1.206,1.571)
+ p.lift=.52+1.573*hold(.372,.875,1.39,1.929)-.084*open
+ p.bend=1.20+.706*fold-1.683*open
+ p.toe=.177*fold-.741*hold(.87,1.19,1.242,1.568)
  return p
 }
 
-// Match the body's vertical speed to the parabola at launch and landing.
-// Time and height are in seconds and thousandths of character height.
+// Position, velocity and acceleration meet the ballistic arc at both
+// ends. Play the same boundary conditions backwards for the landing.
 function jumpHeight(t){
- const launch=.516,land=1.32
- const speed=4*191/(land-launch)
+ const launch=.516,land=1.32,flight=land-launch,apex=191
+ function drive(u,span){
+  const v=4*apex*span/flight,a=-8*apex*(span/flight)**2
+  const slope=u*u*u*(u-1)*(4-3*u)
+  const curvature=.5*u*u*u*(u-1)**2
+  return 379+110*ease5(u)+v*slope+a*curvature
+ }
  if(t<.295)return 464-85*ease5(t/.295)
- if(t<launch){
-  const span=launch-.295,u=(t-.295)/span
-  return 379+110*ramp(u)+speed*span*u*u*(u-1)
- }
+ if(t<launch)return drive((t-.295)/(launch-.295),launch-.295)
  if(t<land){
-  const u=(t-launch)/(land-launch)
-  return 489+4*191*u*(1-u)
+  const u=(t-launch)/flight
+  return 489+4*apex*u*(1-u)
  }
- if(t<1.527){
-  const span=1.527-land,u=(t-land)/span
-  return 489-110*ramp(u)-speed*span*u*(1-u)**2
- }
+ if(t<1.527)return drive((1.527-t)/(1.527-land),1.527-land)
  return 379+85*ease5((t-1.527)/(moves.jump.time-1.527))
 }
 function jumpPose(t,rest){
@@ -165,7 +180,7 @@ function jumpPose(t,rest){
  const squat=hold(0,.303,.273,.651)
  const riseUp=hold(.313,.831,.85,1.363)
  const drive=hold(.855,1.371,1.495,1.998)
- const tuck=hold(.472,.936,.927,1.394)
+ const tuck=hold(.396,.946,.911,1.462)
  const absorb=hold(1.227,1.49,1.46,2.056)
  p.y=jumpHeight(t)
  p.air=tuck
@@ -182,16 +197,16 @@ function jumpPose(t,rest){
  const wind=hold(0,.29,.227,.665)
  const u=turn(rest.right[0],[-.82,-.55,-.16],wind)
  const f=turn(rest.right[1],[-.4,-.43,.81],wind)
- const raise=rise(.241,.815),swing=rise(.816,1.456)
+ const raise=rise(.241,.815),swing=rise(.81,1.477)
  const arm=turn(turn(u,[-.365,.919,.14],raise),[.084,-.48,.88],swing)
  const fore=turn(turn(f,[.34,.88,-.287],rise(.322,.87)),[.15,-.252,.956],rise(.885,1.478))
  p.right=[turn(arm,rest.right[0],rise(1.445,2.02)),turn(fore,rest.right[1],rise(1.486,2.046))]
  // The blade follows the hand overhead, then falls through a broad arc.
  const start=turn(rest.blade,[-.798,-.21,.567],hold(.015,.31,.301,.72))
- const angle=-1.186+3.46*rise(.907,1.505)
- const edge=[.107*drive,Math.cos(angle),Math.sin(angle)]
+ const angle=-1.186+3.58*rise(.903,1.538)
+ const edge=[.21*drive,Math.cos(angle),Math.sin(angle)]
  const blade=turn(start,edge,rise(.316,.904))
- p.blade=turn(blade,rest.blade,rise(1.485,moves.jump.time))
+ p.blade=turn(blade,rest.blade,rise(1.474,moves.jump.time))
  return p
 }
 
@@ -293,7 +308,7 @@ function arc(t,a,b){
 export function sample(move,t,g){
  const rest={x:0,y:464,z:-9,yaw:-.33,lean:.095,bank:0,kick:0,lift:.52,bend:1.2,toe:0,air:0,
   right:g.right==='none'?guard:armed,left:cover,aim:g.right==='claw'?.55:0,blade:[-.25,.71,.68],brace:0,
-  hips:-.33*.48,gaze:-.033,nod:.01265,pivot:0,push:0,backStep:0,stepLift:0}
+  hips:-.33*.48,gaze:-.033,nod:.01265,pivot:0,roll:0,push:0,backStep:0,stepLift:0}
  if(!move||!enabled(move,g))return rest
  if(move==='combo')return comboPose(t,rest)
  if(move==='slash')return slashPose(t,rest)

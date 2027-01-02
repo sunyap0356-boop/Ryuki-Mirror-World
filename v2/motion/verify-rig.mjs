@@ -121,7 +121,9 @@ async function run(){
    actor.pose(pose,gear)
    const shoulder=position(right.upper),elbow=position(right.fore),hand=position(right.hand)
    const angle=shoulder.clone().sub(elbow).angleTo(hand.clone().sub(elbow))*180/Math.PI
-   frames.push({t,hip:position(actor.bones[0]),shoulder,hand,angle,brace:pose.brace,
+   const sole=actor.mesh.localToWorld(actor.mesh.getVertexPosition(174,new Vector3()))
+   const knuckles=right.hand.localToWorld(new Vector3(-.032,-.054,.009))
+   frames.push({t,sole,knuckles,hip:position(actor.bones[0]),shoulder,hand,angle,brace:pose.brace,
     foot:position(right.foot),support:position(left.foot),tip:actor.sword.localToWorld(tip.clone())})
   }
   return frames
@@ -150,12 +152,22 @@ async function run(){
  assert(fastest(punch,'hip')<fastest(punch,'shoulder'))
  assert(fastest(punch,'shoulder')<fastest(punch,'hand'))
  assert(combo[54].hand.z>.39&&combo[84].hand.z<.16,'Cross did not return before kick')
- assert(combo.every(f=>f.support.distanceTo(front)<.0005))
+ // Test the skinned forefoot. The ankle must turn around the shoe's
+ // contact point during the kick, then return to its initial position.
+ assert(combo.every(f=>f.sole.distanceTo(combo[0].sole)<.0005),'Support shoe slid')
+ assert(combo[145].support.distanceTo(front)>.02,'Heel did not turn')
+ assert(combo.at(-1).support.distanceTo(front)<.0005,'Heel did not reset')
+ const contactWindow=combo.slice(48,61).map(f=>f.knuckles.y)
+ assert(Math.max(...contactWindow)-Math.min(...contactWindow)<.012,'Punch dropped at extension')
+ assert(fastest(combo,'foot')<1.21,'Rechambering faster than the kick')
  assert(combo[145].foot.y>.58&&combo[145].foot.z>.48)
  const saber={right:'saber',shields:false}
  const cut=motionFrames('slash',saber),jump=motionFrames('jump',saber)
  assert(fastest(cut,'hand')<fastest(cut,'tip'))
  assert(cut[54].tip.y>1&&cut[100].tip.y<.4)
+ // Compare the tip where the outgoing and recovery paths cross the midline.
+ const centre=frames=>frames.reduce((best,f)=>Math.abs(f.tip.x)<Math.abs(best.tip.x)?f:best)
+ assert(centre(cut.slice(60,96)).tip.y-centre(cut.slice(115,155)).tip.y>.16,'Blade retraced the cut')
  for(let i=62;i<=96;i++){
   assert(cut[i].tip.x>cut[i-1].tip.x&&cut[i].tip.y<cut[i-1].tip.y,'Blade reversed mid-cut')
  }
