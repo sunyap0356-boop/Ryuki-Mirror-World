@@ -79,7 +79,7 @@ export function stage(canvas){
  function easeView(t){
   if(!travel)return
   const {a,b,from,to}=travel
-  const k=T.MathUtils.smoothstep(t,0,.32)
+  const k=T.MathUtils.smootherstep(t,0,.415)
   controls.target.lerpVectors(from,to,k)
   const yaw=Math.atan2(Math.sin(b.theta-a.theta),Math.cos(b.theta-a.theta))
   camera.position.setFromSphericalCoords(

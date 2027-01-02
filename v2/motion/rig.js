@@ -115,6 +115,13 @@ export function rig(gltf,card=new T.Group()){
    joint.quaternion.copy(joint.parent.world||Q()).invert().multiply(world)
    joint.updateWorldMatrix(false,false)
  }
+ // Rotate a unit limb by a fraction of the actual angle. A linear
+ // direction blend can snap midway through the front kick.
+ function swingTo(v,d,k){
+   v.normalize()
+   if(!k)return
+   v.applyQuaternion(Q().slerp(align(v,d),k))
+ }
  function legs(l,p){
    const {s,thigh,shin,foot,pad}=l
    const origin=thigh.getWorldPosition(V())
@@ -129,6 +136,12 @@ export function rig(gltf,card=new T.Group()){
      heel.add(toe.clone().applyQuaternion(rot(0,.14,0)))
      heel.sub(toe.applyQuaternion(rot(push,.14,0)))
    }
+   // In flight the virtual floor rises with the pelvis. This keeps
+   // the IK target inside reach as the legs tuck, avoiding a knee snap.
+   if(p.air>0){
+     const lift=Math.max(0,p.y-454)
+     heel.y+=.001*(lift<30?lift*lift/60:lift-15)
+   }
    const dst=heel.sub(origin)
    // A planted two-link IK chain. Keep a slight bend even at full extension.
    const dist=T.MathUtils.clamp(dst.length(),Math.abs(lenA-lenB)+.002,lenA+lenB-.0005)
@@ -138,8 +151,8 @@ export function rig(gltf,card=new T.Group()){
    const a=dst.clone().multiplyScalar(reach).addScaledVector(pole,Math.sqrt(Math.max(0,lenA*lenA-reach*reach)))
    const b=dst.clone().multiplyScalar(dist).sub(a)
    const sagittal=angle=>V(-.11,-Math.cos(angle),Math.sin(angle)).normalize()
-   a.normalize().lerp(sagittal(p.lift),swing).normalize()
-   b.normalize().lerp(sagittal(p.lift-p.bend-.58*Math.sin(Math.PI*swing)),swing).normalize()
+   swingTo(a,sagittal(p.lift),swing)
+   swingTo(b,sagittal(p.lift-p.bend-.58*Math.sin(Math.PI*swing)),swing)
    if(p.air>0){
      a.lerp(V(s*.25,-.65,s<0?.71:.36),p.air).normalize()
      b.lerp(V(s*.08,-.63,s<0?-.46:-.92),p.air).normalize()
@@ -189,7 +202,7 @@ export function rig(gltf,card=new T.Group()){
      const slot=(x,z)=>guide.localToWorld(V(x,0,z))
      const mix=tap+pick+show+insert
      const path=slot(-.123+.062*progress,.083)
-     path.lerp(slot(.026-shut*.066,.110),smooth(2.39,2.5,t))
+     path.lerp(slot(.026-shut*.066,.110),smooth(2.36,2.532,t))
      const target=grip.multiplyScalar(1-mix)
        .addScaledVector(slot(-.036+.062*open,.105),tap)
        .addScaledVector(V(-.033,.55,.132),pick)
@@ -199,7 +212,12 @@ export function rig(gltf,card=new T.Group()){
      const start=right.upper.getWorldPosition(V())
      const delta=target.sub(start)
      const l1=right.fore.restOffset.length(),l2=right.hand.restOffset.length()+.048
-     const d=T.MathUtils.clamp(delta.length(),l2-l1+.002,l1+l2-.002)
+     // Soften the last part of the reach so the elbow doesn't snap
+     // straight when transitioning from inserting the card to closing.
+     const max=l1+l2-.002, band=.016
+     const raw=Math.max(l2-l1+.002,delta.length())
+     const over=Math.max(0,raw-max+band)
+     const d=raw>max+band?max:raw-over*over/(4*band)
      const reach=(l1*l1+d*d-l2*l2)/(2*d)
      delta.normalize()
      const elbow=delta.clone().multiplyScalar(reach).addScaledVector(

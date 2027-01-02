@@ -37,7 +37,7 @@ async function run(){
    const qs=actor.bones.map(b=>b.getWorldQuaternion(new Quaternion()))
    if(last)for(let k=0;k<qs.length;k++){
     const degrees=qs[k].angleTo(last[k])*180/Math.PI
-    assert(degrees<20,actor.bones[k].name+' rotation discontinuity at sample '+i)
+    assert(degrees<9,actor.bones[k].name+' rotation discontinuity at sample '+i)
     peak=Math.max(peak,degrees)
    }
    last=qs
@@ -112,6 +112,62 @@ async function run(){
  assert(actor.breath().z>.99)
  assert(recovery.fire>fireEnd)
  console.log('Crouch, support, elbow range, forward drive and launch timing passed')
+ // Inspect world positions on the fully assembled rig. Local keys alone
+ // cannot detect a reversed swing or a wrist overtaking the shoulder.
+ function motionFrames(move,gear){
+  const frames=[]
+  for(let i=0;i<=Math.floor(moves[move].time*120);i++){
+   const t=i/120,pose=sample(move,t,gear)
+   actor.pose(pose,gear)
+   const shoulder=position(right.upper),elbow=position(right.fore),hand=position(right.hand)
+   const angle=shoulder.clone().sub(elbow).angleTo(hand.clone().sub(elbow))*180/Math.PI
+   frames.push({t,hip:position(actor.bones[0]),shoulder,hand,angle,brace:pose.brace,
+    foot:position(right.foot),support:position(left.foot),tip:actor.sword.localToWorld(tip.clone())})
+  }
+  return frames
+ }
+ // The outermost vertex in the assembled saber is its point.
+ const tip=new Vector3()
+ actor.sword.traverse(o=>{
+  const attr=o.geometry?.attributes.position
+  if(!attr)return
+  for(let i=0;i<attr.count;i++){
+   const v=actor.sword.worldToLocal(o.localToWorld(new Vector3().fromBufferAttribute(attr,i)))
+   if(v.lengthSq()>tip.lengthSq())tip.copy(v)
+  }
+ })
+ function fastest(frames,key){
+  let best=-1,time=0
+  for(let i=1;i<frames.length;i++){
+   const d=frames[i][key].distanceToSquared(frames[i-1][key])
+   if(d>best){best=d;time=frames[i].t}
+  }
+  return time
+ }
+ const combo=motionFrames('combo',empty)
+ const punch=combo.filter(f=>f.t<.51)
+ assert(punch.every(f=>f.angle>35&&f.angle<176),'Punch elbow folded or locked')
+ assert(fastest(punch,'hip')<fastest(punch,'shoulder'))
+ assert(fastest(punch,'shoulder')<fastest(punch,'hand'))
+ assert(combo[54].hand.z>.39&&combo[84].hand.z<.16,'Cross did not return before kick')
+ assert(combo.every(f=>f.support.distanceTo(front)<.0005))
+ assert(combo[145].foot.y>.58&&combo[145].foot.z>.48)
+ const saber={right:'saber',shields:false}
+ const cut=motionFrames('slash',saber),jump=motionFrames('jump',saber)
+ assert(fastest(cut,'hand')<fastest(cut,'tip'))
+ assert(cut[54].tip.y>1&&cut[100].tip.y<.4)
+ for(let i=62;i<=96;i++){
+  assert(cut[i].tip.x>cut[i-1].tip.x&&cut[i].tip.y<cut[i-1].tip.y,'Blade reversed mid-cut')
+ }
+ assert(fastest(jump,'tip')>1.05&&fastest(jump,'tip')<1.4,'Sword speed must peak during descent')
+ assert(jump[111].support.y>.25&&jump[180].support.distanceTo(front)<.0005)
+ for(const g of loadouts.filter(g=>g.shields)){
+  const block=motionFrames('block',g)
+  assert(block.slice(53,122).every(f=>f.brace>.86),'Guard opened on impact')
+  assert(block[110].hand.z<block[82].hand.z-.06&&block[116].hip.y<block[82].hip.y-.014)
+  assert(block.every(f=>f.support.distanceTo(front)<.0005))
+ }
+ console.log('Cross, kick, diagonal cut, jump and all three guards passed')
  const targets={saber:[actor.sword],shields:[actor.sl,actor.sr],claw:[actor.claw]}
  for(const [key,nodes] of Object.entries(targets)){
   const position=o=>o.getWorldPosition(new Vector3())
